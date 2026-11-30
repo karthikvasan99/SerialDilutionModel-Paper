@@ -32,13 +32,8 @@ plt.rcParams['axes.linewidth'] = 1.0
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-ARTIFACT_DIR = '/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143'
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-POSTER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Poster', 'figures')
-
-os.makedirs(ARTIFACT_DIR, exist_ok=True)
 os.makedirs(PAPER_FIG_DIR, exist_ok=True)
-os.makedirs(POSTER_FIG_DIR, exist_ok=True)
 
 # 1. Load Parameters and Compute 5-Bar Contrast Projections Directly
 params_path = os.path.join(PROJECT_ROOT, 'Data', 'German_champion_model_params.pt')
@@ -408,24 +403,14 @@ def generate_figure(comp_type="total", panel_letters=True):
     fig.subplots_adjust(top=0.92, bottom=0.12, left=0.06, right=0.98, wspace=0.24)
 
     if comp_type == "total":
-        out_poster   = os.path.join(POSTER_FIG_DIR, 'German_Theta_TMA_Niche_Competition.png')
-        out_paper    = os.path.join(PAPER_FIG_DIR, 'German_Theta_TMA_Niche_Competition.png')
-        out_artifact = os.path.join(ARTIFACT_DIR, 'German_Theta_TMA_Niche_Competition.png')
+        out_paper = os.path.join(PAPER_FIG_DIR, 'German_Theta_TMA_Niche_Competition.png')
     else:
-        out_poster   = os.path.join(POSTER_FIG_DIR, 'German_Theta_TMA_Niche_Competition_DirectionSpecific.png')
-        out_paper    = os.path.join(PAPER_FIG_DIR, 'German_Theta_TMA_Niche_Competition_DirectionSpecific.png')
-        out_artifact = os.path.join(ARTIFACT_DIR, 'German_Direction_Specific_Competition.png')
+        out_paper = os.path.join(PAPER_FIG_DIR, 'German_Theta_TMA_Niche_Competition_DirectionSpecific.png')
 
-    fig.savefig(out_poster, dpi=300, bbox_inches='tight')
     fig.savefig(out_paper, dpi=300, bbox_inches='tight')
-    fig.savefig(out_artifact, dpi=300, bbox_inches='tight')
     plt.close(fig)
 
-    print(f"Successfully generated {comp_type} figure in:")
-    print(f"  - {out_paper}")
-    print(f"  - {out_poster}")
-    print(f"  - {out_artifact}")
+    print(f"Successfully generated {comp_type} figure in:\n  - {out_paper}")
 
 if __name__ == '__main__':
     generate_figure("total", panel_letters=True)
-    generate_figure("direction", panel_letters=True)

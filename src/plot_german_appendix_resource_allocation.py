@@ -16,13 +16,9 @@ plt.rcParams['axes.linewidth'] = 1.0
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-ARTIFACT_DIR = '/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143'
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-POSTER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Poster', 'figures')
 
-os.makedirs(ARTIFACT_DIR, exist_ok=True)
 os.makedirs(PAPER_FIG_DIR, exist_ok=True)
-os.makedirs(POSTER_FIG_DIR, exist_ok=True)
 
 params = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'German_champion_model_params.pt'), weights_only=False)
 R0_table = params['R0_table'].numpy()
@@ -99,12 +95,7 @@ ax.text(0.96, 0.96,
 
 plt.tight_layout()
 
-out_paper  = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
-out_poster = os.path.join(POSTER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
-out_art    = os.path.join(ARTIFACT_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
-
+out_paper = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
 fig.savefig(out_paper, dpi=300, bbox_inches='tight')
-fig.savefig(out_poster, dpi=300, bbox_inches='tight')
-fig.savefig(out_art, dpi=300, bbox_inches='tight')
 plt.close(fig)
 print('Successfully saved appendix resource allocation figure to:', out_paper)

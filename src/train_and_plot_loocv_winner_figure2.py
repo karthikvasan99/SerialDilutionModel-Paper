@@ -14,9 +14,7 @@ from scipy.stats import pearsonr, spearmanr
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-ARTIFACT_DIR = '/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143'
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-os.makedirs(ARTIFACT_DIR, exist_ok=True)
 os.makedirs(PAPER_FIG_DIR, exist_ok=True)
 
 device = torch.device('cpu')
@@ -406,17 +404,12 @@ def main():
     
     plt.tight_layout()
     
-    # Save output figures
+    # Save output figure
     out_paper = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
-    out_artifact = os.path.join(ARTIFACT_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
-    out_opt_artifact = os.path.join(ARTIFACT_DIR, 'Figure2_PlainAgar_OptimalCRM_Predictions.png')
-    
     fig.savefig(out_paper, dpi=300, bbox_inches='tight')
-    fig.savefig(out_artifact, dpi=300, bbox_inches='tight')
-    fig.savefig(out_opt_artifact, dpi=300, bbox_inches='tight')
     plt.close()
-    
-    print(f"Successfully saved publication Figure 2 to:\n  - {out_paper}\n  - {out_artifact}\n  - {out_opt_artifact}", flush=True)
+
+    print(f"Successfully saved publication Figure 2 to:\n  - {out_paper}", flush=True)
 
 if __name__ == '__main__':
     main()

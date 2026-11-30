@@ -26,9 +26,7 @@ from scipy.stats import pearsonr
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-ARTIFACT_DIR = '/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143'
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-os.makedirs(ARTIFACT_DIR, exist_ok=True)
 os.makedirs(PAPER_FIG_DIR, exist_ok=True)
 
 device = torch.device('cpu')

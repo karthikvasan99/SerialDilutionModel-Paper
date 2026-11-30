@@ -21,8 +21,8 @@ import shutil
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
-ARTIFACT_DIR = '/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143'
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
+os.makedirs(PAPER_FIG_DIR, exist_ok=True)
 
 device = torch.device('cpu')
 print(f"Using compute device: {device}", flush=True)
@@ -197,14 +197,9 @@ ax2.legend(handles=[rects1, rects2, rects3, line_null],
            loc='upper left', ncol=2, frameon=True, facecolor='white', framealpha=0.94,
            edgecolor='#cccccc', fontsize=13.5, columnspacing=0.9)
 
-# Save figures
+# Save figure
 out_paper = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
-out_artifact = os.path.join(ARTIFACT_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
-out_opt_artifact = os.path.join(ARTIFACT_DIR, 'Figure2_PlainAgar_OptimalCRM_Predictions.png')
-
 fig.savefig(out_paper, dpi=300, bbox_inches='tight', pad_inches=0.08, facecolor='white')
-fig.savefig(out_artifact, dpi=300, bbox_inches='tight', pad_inches=0.08, facecolor='white')
-fig.savefig(out_opt_artifact, dpi=300, bbox_inches='tight', pad_inches=0.08, facecolor='white')
 plt.close(fig)
 
 print(f"Saved publication-quality 1x3 figure to: {out_paper}")

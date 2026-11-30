@@ -18,9 +18,7 @@ from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Polygon
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 FIG_DIR = os.path.join(PROJECT_ROOT, "Paper", "figures")
-ARTIFACT_DIR = "/home/karthik/.gemini/antigravity-cli/brain/d9158df9-e2d4-40ea-b5ee-83194049b143"
 os.makedirs(FIG_DIR, exist_ok=True)
-os.makedirs(ARTIFACT_DIR, exist_ok=True)
 
 plt.rcParams.update({
     "font.family": "sans-serif",
@@ -392,11 +390,9 @@ def main():
     draw_combined_schematic(ax)
 
     out_paper = os.path.join(FIG_DIR, "Pollard_Metacommunity_Schematic_Mockup.png")
-    out_art = os.path.join(ARTIFACT_DIR, "Pollard_Metacommunity_Schematic_Mockup.png")
     plt.savefig(out_paper, dpi=300, bbox_inches="tight", pad_inches=0.05, facecolor="white")
-    plt.savefig(out_art, dpi=300, bbox_inches="tight", pad_inches=0.05, facecolor="white")
     plt.close()
-    print(f"Saved standardized schematic mockup to:\n  - {out_paper}\n  - {out_art}")
+    print(f"Saved schematic mockup to: {out_paper}")
 
 
 if __name__ == "__main__":
