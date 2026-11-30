@@ -1,0 +1,122 @@
+\section*{Methods}
+\label{sec:methods}
+
+\subsection*{Low-dimensional consumer-resource dynamical model}
+Multispecies population dynamics within each growth cycle are modeled via coarse-grained MacArthur consumer-resource kinetics~\cite{macarthur1970species,tilman1982resource} augmented with intraspecific self-limitation:
+\begin{align}
+\frac{dN_i}{dt} &= N_i(t) \sum_{k=1}^K R_k(t) \Theta_{ik} - \alpha_i N_i(t)^2, \label{eq:methods_crm_N} \\
+\frac{dR_k}{dt} &= - R_k(t) \sum_{i=1}^S N_i(t) \Theta_{ik} \nonumber \\
+&\quad + \sum_{l=1}^K \left( R_l(t) \sum_{i=1}^S N_i(t) \Theta_{il} \right) W_{lk}, \label{eq:methods_crm_R}
+\end{align}
+where $N_i(t) \ge 0$ denotes the biomass or optical density ($\text{OD}_{600}$) of species $i \in \{1, \dots, S\}$, $R_k(t) \ge 0$ represents the concentration of effective latent resource $k \in \{1, \dots, K\}$ with $K \ll S$, $\Theta_{ik} \ge 0$ is the metabolic consumption affinity matrix, $\alpha_i > 0$ parameterizes intraspecific crowding, and $W_{lk} \ge 0$ represents the stoichiometric byproduct cross-feeding matrix across all three benchmarks. Non-negativity is guaranteed via softplus parameterizations: $\mathbf{\Theta} = \text{softplus}(\mathbf{\Theta}_{\text{raw}})$, $\alpha = \text{softplus}(\alpha_{\text{raw}})$, and $R_0 = \text{softplus}(a)$. Diagonal self-conversion is excluded ($W_{ll} = 0$) and physical mass conservation ($\sum_{k=1}^K W_{lk} \le c_w$ with yield bound $c_w \in (0, 1)$) is enforced uniformly across all three systems via row-wise scaling of $W^{\text{sp}}_{lk} = \text{softplus}(W_{\text{raw}, lk})(1 - \delta_{lk})$:
+\begin{equation}
+W_{lk} = W^{\text{sp}}_{lk} \cdot \min\!\left(1,\, \frac{c_w}{\max\!\left(\sum_{m=1}^K W^{\text{sp}}_{lm},\, 10^{-6}\right)}\right).
+\end{equation}
+
+\subsection*{Spatial metacommunity model with biophysical exchange}
+To model structured microenvironments (Jin et al.~\cite{jin2023culturing}), carrier vessels (Plain Agar and Mucin Agar) are formulated as two-patch metacommunities linking the hydrogel carrier biofilm ($c$) and the surrounding liquid supernatant ($s$) via reversible attachment and shedding kinetics:
+\begin{align}
+\frac{dN_i^{(c)}}{dt} &= N_i^{(c)} \sum_{k=1}^K R_k(t) \Theta_{ik} - \alpha_i (N_i^{(c)})^2 \nonumber \\
+&\quad + k_{\text{attach}, i} N_i^{(s)} - k_{\text{shed}, i} N_i^{(c)}, \label{eq:methods_coupled_c} \\
+\frac{dN_i^{(s)}}{dt} &= N_i^{(s)} \sum_{k=1}^K R_k(t) \Theta_{ik} - \alpha_i (N_i^{(s)})^2 \nonumber \\
+&\quad - k_{\text{attach}, i} N_i^{(s)} + k_{\text{shed}, i} N_i^{(c)}, \label{eq:methods_coupled_s} \\
+\frac{dR_k}{dt} &= - J_k(t) + \sum_{l=1}^K J_l(t) W_{lk}, \label{eq:methods_coupled_r}
+\end{align}
+where
+\begin{equation}
+J_k(t) = R_k(t) \sum_{j=1}^S \Theta_{jk} \left( N_j^{(c)} + N_j^{(s)} \right)
+\label{eq:methods_flux}
+\end{equation}
+is the total consumption flux of latent resource $k$, and $k_{\text{attach}, i}, k_{\text{shed}, i} \ge 0$ are strain-specific attachment and shedding rates ($\text{softplus}$-parameterized). Initial inoculum ($P_0$) enters solely in the liquid compartment with $N_i^{(c)}(0)^{(1)} = 0$ and $N_i^{(s)}(0)^{(1)} = B_0 p_{0, i}$, using the same learnable biomass scale parameterization $B_0 = \text{softplus}(b_{0,\text{raw}}) + 0.1$ as Plata et al.\ (initialized at LOOCV-selected $b_{0,\text{init}} = 20.0$ and converging to $B_0 = 24.86$). Single-compartment No Carrier cultures evolve under Eqs.~(\ref{eq:methods_crm_N})--(\ref{eq:methods_crm_R}) initialized at $N_i(0)^{(1)} = B_0 p_{0, i}$ with basal resource capacity $R_0^{\text{base}}$, while Mucin Agar utilizes a learned mucosal resource vector $R_0^{\text{mucin}}$ and Plain Agar reuses $R_0^{\text{base}}$ zero-shot. Crucially, $\mathbf{\Theta}$ and $W$ are strictly shared across both spatial compartments and all experimental regimes.
+
+\subsection*{Serial transfer and passage integration mechanics}
+Across benchmarks, growth cycles are integrated numerically in dimensionless passage time:
+\begin{itemize}
+    \item \textbf{Combinatorial gut cultures (Venturelli et al.):} Matching the laboratory 24-hour $1:20$ serial dilution protocol sampled every $12\text{ h}$ over $60\text{ h}$, the trajectory spans Cycle 1 ($[0, 24]\,\text{h}$), Cycle 2 ($[24, 48]\,\text{h}$), and Cycle 3 ($[48, 60]\,\text{h}$), where each $12\text{-h}$ measurement interval is integrated over dimensionless duration $\tau = 1.0$ (step size $\Delta t = 0.05$) initialized from observed $\text{OD}_{600}$ inocula $N_i(0)$ and fresh basal resources $R_k(0) = R_{0,k}$. At each 24-hour transfer event ($t_{\text{tr}} \in \{24, 48\}\,\text{h}$), an instantaneous $1:20$ volumetric passaging into fresh basal medium resets both biomass and residual nutrients prior to integrating the subsequent growth cycle:
+    \begin{align}
+    N_i(t_{\text{tr}}^+) &= \frac{1}{20} N_i(t_{\text{tr}}^-), \\
+    R_k(t_{\text{tr}}^+) &= \frac{1}{20} R_k(t_{\text{tr}}^-) + \frac{19}{20} R_{0, k}.
+    \end{align}
+    \item \textbf{Liquid No Carrier cultures (Jin et al.):} Each passage ($m \in \{1, \dots, 6\}$) integrates over dimensionless duration $\tau = 1.0$; between consecutive passages ($m \in \{1, \dots, 5\} \to m+1$), inoculating-loop liquid transfer is modeled as a pure multiplicative $1:100$ dilution ($\eta_{\text{loop}} = 1/100$) with matching residual nutrient carryover into fresh basal medium:
+    \begin{align}
+    N_i(0)^{(m+1)} &= \frac{1}{100} N_i(\tau)^{(m)}, \\
+    R_k(0)^{(m+1)} &= \frac{1}{100} R_k(\tau)^{(m)} + \frac{99}{100} R_{0, k}^{\text{base}}.
+    \end{align}
+    \item \textbf{Carrier cultures (Plain Agar and Mucin Agar; Jin et al.):} Experimental bead passaging transfers 1 colonized carrier out of 5 carriers per tube via tweezers (discarding the previously transferred top carrier from $m \ge 2$), which is modeled uniformly at each inter-passage transfer ($m \in \{1, \dots, 5\} \to m+1$) as $20\%$ carrier retention together with an effective interstitial liquid wetting carryover ($\eta = 1/30$) of supernatant biomass and residual nutrients after $\tau = 1.0$ integration:
+    \begin{align}
+    N_i^{(c)}(0)^{(m+1)} &= 0.20 \cdot N_i^{(c)}(\tau)^{(m)}, \\
+    N_i^{(s)}(0)^{(m+1)} &= \frac{1}{30} \cdot N_i^{(s)}(\tau)^{(m)}, \\
+    R_k(0)^{(m+1)} &= \frac{1}{30} R_k(\tau)^{(m)} + \frac{29}{30} R_{0, k}^{(e)},
+    \end{align}
+    where $R_{0, k}^{(e)}$ denotes fresh basal ($R_0^{\text{base}}$) or mucin ($R_0^{\text{mucin}}$) capacities.
+    \item \textbf{Rumen enrichments (Plata et al.):} Starting from $N_{\text{prev}, i}^{(1)} = B_0 y_{i, T_1}$ via learnable scalar $B_0 = \text{softplus}(b_{0,\text{raw}}) + 0.1$ ($B_0 = 4.10$ learned on Cow OSU), each passage transition $T_m \to T_{m+1}$ ($m \in \{1,\dots,5\}$, $\tau = 1.0$) applies $1:200$ liquid dilution from the preceding state into fresh medium ($R_{0,k}^{(e)}$ at $T_1 \to T_2$ and $1:200$ carried-over mixture thereafter):
+    \begin{align}
+    N_i(0)^{(m)} &= \frac{1}{200} N_{\text{prev}, i}^{(m)}, \\
+    R_k(0)^{(m)} &= \begin{cases} R_{0, k}^{(e)} & (m = 1), \\ \frac{1}{200} R_k(\tau)^{(m-1)} + \frac{199}{200} R_{0, k}^{(e)} & (m > 1). \end{cases}
+    \end{align}
+\end{itemize}
+
+\subsection*{Neural ODE integration, loss functions, and scheduled teacher forcing}
+All continuous-time Neural ODE trajectories were integrated via fixed-step Euler solvers ($\Delta t = 0.05$ across all three benchmarks) and optimized using Adam ($\text{lr} = 0.020$ in Venturelli et al. and Plata et al.; $\text{lr} = 0.015$ in Jin et al.) with gradient norm clipping ($1.0$ in Venturelli et al.; $5.0$ in Jin et al. and Plata et al.):
+\begin{itemize}
+    \item \textbf{Unnormalized abundance objective (Venturelli et al.):} To unify optimization across unnormalized $\text{OD}_{600}$ trajectories and compositional sequencing data under a single Kullback-Leibler divergence family, the 10-seed ensemble ($K=7, c_w=0.40, \lambda_\alpha=0.01$, 600 epochs with $75\%$ scheduled teacher forcing and open-loop checkpoint tracking at $\beta_{\text{tf}} = 0$; selecting seed $104$ by minimum open-loop training loss) minimized generalized Kullback-Leibler (GKL; I-divergence)~\cite{dixit2020thermodynamic} over $t \in [12, 60]\,\text{h}$:
+    \begin{equation}
+    \mathcal{L}_{\text{GKL}}(y, \hat{y}) = \sum_{i=1}^S \left[ (y_i + \epsilon) \log\!\left(\frac{y_i + \epsilon}{\hat{y}_i + \epsilon}\right) - y_i + \hat{y}_i \right],
+    \end{equation}
+    with $\epsilon = 10^{-6}$ plus $\lambda_\alpha \sum_{i=1}^S \alpha_i^2$. Writing $y_i = B p_i$ and $\hat{y}_i = \hat{B} \hat{p}_i$ ($B = \sum_i y_i$), GKL decomposes algebraically into $B \sum_i p_i \log(p_i / \hat{p}_i) + \bigl(B \log(B/\hat{B}) - B + \hat{B}\bigr)$, reducing directly to the compositional simplex KL divergence below when total biomass is normalized out.
+    \item \textbf{Compositional simplex objective (Jin et al. and Plata et al.):} Predicted compartment biomasses are normalized to relative abundances $\hat{y}_i = N_i / \sum_j N_j$ and trained by minimizing mean discrete Kullback-Leibler (KL) divergence over longitudinal passages:
+    \begin{equation}
+    \mathcal{L}_{\text{KL}}(y, \hat{y}) = \sum_{i=1}^S y_i \log \left( \frac{y_i + \epsilon}{\hat{y}_i + \epsilon} \right).
+    \end{equation}
+    Across all benchmarks, low latent dimensionality ($K \ll S$) serves directly as structural regularization, with no $L_2$ penalties applied to $\mathbf{\Theta}$ or $W$ ($\lambda_w = 0$). Across all three datasets, optimization includes a scalar preconditioning multiplier $c = \exp(\text{log\_c})$ on the consumption term of Eq.~(\ref{eq:methods_crm_R}) solely as a numerical scaling reparameterization so that $R_0$ and $\mathbf{\Theta}$ remain on balanced $\mathcal{O}(1)$ scales under softplus optimization with a shared Adam step size; under the exact gauge transformation $\tilde{R}_k = R_k / c$ and $\tilde{\Theta}_{ik} = c\,\Theta_{ik}$ (holding $N_i$, $\alpha_i$, and $W_{lk}$ invariant), every trajectory of Eqs.~(\ref{eq:methods_crm_N})--(\ref{eq:methods_crm_R}) is identically reproduced with canonical $c = 1$ (including downstream contrast angles and $C_{\text{total}}$). In Jin et al. (350 epochs, $K=5, c_w=0.75, b_{0,\text{init}}=20.0$, $\text{lr}=0.015$; selecting seed $101$ from five initializations by minimum open-loop training loss), KL losses summed equally across No Carrier, Mucin Carrier, and Mucin Supernatant (with numerical clamps $10^{-12}$ on targets and $10^{-9}$ on predictions), where LOOCV selected $\lambda_\alpha = 0$ on $\lambda_\alpha \sum_{i=1}^S \alpha_i^2$. In Plata et al. (350 epochs, $K=3, c_w=0.20, \text{lr}=0.020$; selecting seed $104$ from five initializations by minimum open-loop OSU loss), KL losses ($\epsilon = 10^{-6}$) across passages $T_2 \to T_6$ were paired with $\lambda_\alpha \sum_{i=1}^S \alpha_i^2$ ($\lambda_\alpha = 0.01$). Both pipelines retained the lowest open-loop training checkpoint strictly after scheduled teacher forcing annealed to $\beta_{\text{tf}} = 0$.
+    \item \textbf{Scheduled teacher forcing:} Across all three benchmarks, training blended observed states with predicted states prior to subsequent integration steps or transfers. When absolute abundances were measured every 12\,h (Venturelli et al., $t_m \in \{12, 24, 36, 48\}\,\text{h}$), absolute state mixing was applied prior to continuing integration or $1:20$ dilution:
+    \begin{equation}
+    N_{\text{tf}}(t_m) = \beta_{\text{tf}} \cdot N_{\text{obs}}(t_m) + (1 - \beta_{\text{tf}}) \cdot N_{\text{pred}}(t_m).
+    \end{equation}
+    For compositional sequencing datasets (Jin et al. and Plata et al., passage $m \ge 1$), compartment compositions mixed observed target fractions $y_{\text{obs}}^{(m)}$ with predicted fractions $y_{\text{pred}}^{(m)}$ while preserving total predicted compartment biomass $B_{\text{pred}}^{(m)} = \sum_j N_j(\tau)^{(m)}$:
+    \begin{equation}
+    N_{\text{tf}}^{(m)} = \left[ \beta_{\text{tf}} \cdot y_{\text{obs}}^{(m)} + (1 - \beta_{\text{tf}}) \cdot y_{\text{pred}}^{(m)} \right] B_{\text{pred}}^{(m)}.
+    \end{equation}
+    In every case, $\beta_{\text{tf}}$ annealed linearly from $1.0$ to $0.0$ over the first $75\%$ of training epochs, reducing to strictly autonomous open-loop simulation ($\beta_{\text{tf}} = 0$) over the final $25\%$ of epochs and during validation and test inference.
+\end{itemize}
+
+\subsection*{Model selection and cross-validation protocols}
+\begin{itemize}
+    \item \textbf{Combinatorial gut ODE selection (Venturelli et al.):} Five-fold cross-validation within the 102 training communities explored the harmonized hyperparameter grid spanning $K \in \{2, \dots, 8\}$, $c_w \in \{0.20, 0.40, 0.60, 0.80\}$, and self-limitation penalty $\lambda_\alpha \in \{0.0, 10^{-4}, 10^{-3}, 10^{-2}\}$ on $\lambda_\alpha \sum_{i=1}^S \alpha_i^2$ (112 combinations $\times$ 5 folds; 400 epochs/fold under generalized KL training with explicit 24-hour $1:20$ transfers, 75\% scheduled teacher forcing across 12-hour intervals, Adam $\text{lr} = 0.020$, Euler step $\Delta t = 0.05$, and $1/K$-normalized initial basal resources $R_{0,k} \approx 3.5/K$). Ranking held-out validation folds by discrete simplex KL divergence ($\epsilon = 10^{-6}$ on predictions across $t \in [12, 60]\,\text{h}$) showed that configurations with high latent capacity and aggressive cross-feeding ($K \ge 6$ with $c_w \ge 0.60$) induced forward-Euler numerical blow-ups (\texttt{NaN} rollouts on 1 to 7 of 10 random initializations when rolled out on unseen combinatorial inocula after 600 training epochs, despite $(7, 0.60, 0)$ averaging $0.1375 \pm 0.0140$ nats at 400 epochs). Across all configurations remaining strictly stable across 10 training seeds and combinatorial stress inocula (0/10 \texttt{NaN} rollouts), $K=7$, $c_w = 0.40$, and $\lambda_\alpha = 0.01$ achieved the minimum held-out simplex KL ($0.1482 \pm 0.0079$ nats, mean $\pm$ s.e.m.; held-out GKL $= 0.1100$) with 153 trainable parameters ($146$ unconstrained off-diagonal parameters). Selecting the final checkpoint (seed 104 of 10 random initializations over 600 epochs) strictly by minimum open-loop training loss yielded out-of-sample evaluation on the 73 held-out test consortia. For baseline comparison (Supplementary Table~\ref{tab:lstm_benchmark}), the previously published autoregressive LSTM architecture (\texttt{nn.LSTMCell(12, 2048)} followed by a linear readout, $16,916,492$ parameters)~\cite{baranwal2022recurrent} was reproduced from the authors' reference notebook on the identical 102/73 split ($z$-scored by training timepoint-and-taxon mean and $2\sigma$, trained for 250 epochs with Adam, initial $\text{lr} = 10^{-3}$ with $0.25\times$ decay every 20 epochs up to epoch 99, batch size 10, and stochastic teacher forcing), unnormalized back to $\text{OD}_{600}$ units and clipped $\ge 0$ prior to metric evaluation.
+    \item \textbf{Structured microenvironment LOOCV (Jin et al.):} Three-fold leave-one-vessel-out cross-validation across biological replicates ($R_1\text{--}R_3$) of No Carrier and Mucin Agar (200 epochs/fold, Euler $\Delta t = 0.05$, 75\% scheduled teacher forcing with open-loop checkpoint selection at $\beta_{\text{tf}} = 0$, learnable $B_0 = \text{softplus}(b_{0,\text{raw}}) + 0.1$ and $\log c$ initialized at $0$, no $L_2$ penalty on $\mathbf{\Theta}$ or $W$) systematically searched latent dimension $K \in \{2, \dots, 6\}$, yield bound $c_w \in \{0.35, 0.50, 0.65, 0.75, 0.80, 0.85\}$, inoculum biomass initialization $b_{0,\text{init}} \in \{2.0, 5.0, 10.0, 15.0, 20.0, 25.0\}$, and self-limitation penalty $\lambda_\alpha \in \{0.0, 10^{-5}, 2\times 10^{-5}, 6\times 10^{-5}, 2\times 10^{-4}, 10^{-3}\}$. Minimizing mean validation simplex KL divergence ($0.5\,[\text{KL}_{\text{NoCar}} + \frac{1}{2}(\text{KL}_{\text{Mucin, c}} + \text{KL}_{\text{Mucin, s}})]$) selected $K=5$, $c_w = 0.75$, $b_{0,\text{init}} = 20.0$, and $\lambda_\alpha = 0.0$ (436 trainable parameters; mean validation KL $= 0.1721 \pm 0.0053$ nats, mean $\pm$ s.d.\ across folds). Retraining across five random initializations (350 epochs on all three vessels of No Carrier and Mucin Agar) and selecting the final checkpoint by minimum open-loop training loss (seed $101$) yielded zero-shot forecasts on unobserved Plain Agar without fine-tuning.
+    \item \textbf{Cross-host intervention transfer (Plata et al.):} Training strictly across all 6 Cow OSU trajectories (basal, $+\text{MeOH}$, and $+\text{TMA}$ at 5 bar and 30 bar) with zero Cow BRRS exposure during training, five-seed average validation across $K \in \{2, 3, 4\}$, $c_w \in \{0.20, 0.40, 0.60, 0.80\}$, $\text{lr} \in \{0.010, 0.015, 0.020\}$, and $\lambda_\alpha \in \{0.01, 0.05, 0.15\}$ (108 configurations $\times$ 5 seeds; 350 epochs/run with 75\% scheduled teacher forcing) selected $K=3$, $c_w=0.20$, $\text{lr}=0.020$, and $\lambda_\alpha=0.01$ by minimum mean held-out Cow BRRS 30-bar validation KL ($0.9466 \pm 0.0044$ nats, mean $\pm$ s.e.m. across seeds), keeping all 5-bar Cow BRRS test conditions strictly untouched. Selecting the final OSU checkpoint across the 5 seeds by minimum open-loop OSU training loss (seed $104$) yielded zero-shot forecasts on Cow BRRS initialized solely from its donor-specific $T_1$ compositions without parameter recalibration.
+\end{itemize}
+
+\subsection*{Factorial contrast displacement vectors at 5 bar}
+To characterize the latent metabolic resource space in the German dataset (Plata et al.) without pressure confounds, factorial contrast displacement vectors were calculated strictly under the 5-bar isobaric regime from the learned initial resource capacities $R_0 \in \mathbb{R}^3$:
+\begin{align}
+\Delta R_{\text{MeOH, 5b}} &= R_0^{\text{MeOH, 5b}} - R_0^{\text{NoAdd, 5b}} \nonumber \\
+&= [-3.331,\, 0.123,\, 3.215], \label{eq:methods_delta_meoh} \\
+\Delta R_{\text{TMA, 5b}}  &= R_0^{\text{TMA, 5b}}  - R_0^{\text{NoAdd, 5b}} \nonumber \\
+&= [2.644,\, 0.412,\, -1.313]. \label{eq:methods_delta_tma}
+\end{align}
+Unit chemical direction vectors were defined as $v_{\text{MeOH}} = \Delta R_{\text{MeOH, 5b}} / \|\Delta R_{\text{MeOH, 5b}}\|_2$ and $v_{\text{TMA}} = \Delta R_{\text{TMA, 5b}} / \|\Delta R_{\text{TMA, 5b}}\|_2$, yielding subspace angle $\theta = \arccos(v_{\text{MeOH}} \cdot v_{\text{TMA}}) = 160.1^\circ$ ($\cos \theta = -0.9402$). Normalized basal syngas direction was similarly defined as $u_{\text{H}_2:\text{CO}_2} = R_0^{\text{NoAdd, 5b}} / \|R_0^{\text{NoAdd, 5b}}\|_2$. Individual species niche projections reported in Fig.~\ref{fig:german_competition}c correspond to inner products with these unit directions: $\theta_i^{\text{MeOH}} = \mathbf{\Theta}_i \cdot v_{\text{MeOH}}$, $\theta_i^{\text{TMA}} = \mathbf{\Theta}_i \cdot v_{\text{TMA}}$, and $\theta_i^{\text{H}_2:\text{CO}_2} = \mathbf{\Theta}_i \cdot u_{\text{H}_2:\text{CO}_2}$.
+
+\subsection*{Total competitive burden across resident taxa}
+For each 5-bar experimental condition $e$, total resource-weighted competitive burden ($C_{\text{total}, i}^{(e)}$) experienced by taxon $i$ from all co-occurring community members $j \ne i$ is defined using time-averaged community composition $\bar{x}_j^{(e)} = \frac{1}{6} \sum_{m=1}^6 x_j^{(e)}(T_m)$ and learned initial condition resource capacities $R_0^{(e)}$:
+\begin{equation}
+C_{\text{total}, i}^{(e)} = \sum_{j \ne i} \bar{x}_j^{(e)} \left( \mathbf{\Theta}_j \cdot R_0^{(e)} \right).
+\label{eq:methods_competitive_pressure}
+\end{equation}
+Within each condition $e$, competitive burden values were standardized across the $S=81$ taxa to within-condition $z$-scores, $z_i^{(e)} = \bigl(C_{\text{total}, i}^{(e)} - \mu_C^{(e)}\bigr) / \sigma_C^{(e)}$, and correlated against linear-scale terminal relative abundances $x_i^{(e)}(T_6)$ via Pearson correlation ($N = 81$ taxa).
+
+\subsection*{Experimental datasets}
+\begin{itemize}
+    \item \textbf{Venturelli et al.~\cite{venturelli2018deciphering}:} 12 human gut isolates cultured anaerobically across 175 combinatorial consortia (102 training, 73 held-out test consortia~\cite{baranwal2022recurrent}; spanning 2- to 12-species assemblages: 109 pairs, 33 trios, 17 four-to-six-species consortia, 14 eleven-species dropouts, and 1 full 12-species community) subjected to 24-hour serial transfers ($1:20$ dilution) and sampled longitudinally every 12~h ($t \in \{0, 12, 24, 36, 48, 60\}$\,h) in $\text{OD}_{600}$-scaled abundance units.
+    \item \textbf{Jin et al.~\cite{jin2023culturing}:} A defined 117-strain synthetic human gut community modeled after hCom2~\cite{cheng2022design,jin2023culturing} serially passaged over 6 dilution cycles (18 days; 3 days per cycle) in triplicate biological vessels ($R_1, R_2, R_3$; technical triplicates $a, b, c$ per vessel) across No Carrier (liquid broth; passaged by inoculating loop), Plain Agar (1\% agarose beads), and Mucin Agar (0.5\% porcine gastric mucin in 1\% agarose beads; 5 carriers per tube, transferring 1 colonized carrier per passage). From 125 strain entries profiled in Supplementary Data S2, quality filtering retained $S=50$ prevalent strains with mean relative abundance $\ge 10^{-3}$ across post-inoculation samples. Technical sub-samples ($a, b, c$) received an additive $10^{-6}$ pseudocount and simplex renormalization before averaging into continuous biological vessel trajectories, with $P_0$ initialized from mean normalized inoculum profiles (6 libraries).
+    \item \textbf{Plata et al. (BiomEdit rumen dataset):} Rumen fluid communities derived from dairy cattle donors Cow OSU and Cow BRRS cultured under $\mathrm{H_2:CO_2}$ syngas basal medium or supplemented with Methanol ($+\text{MeOH}$) or Trimethylamine ($+\text{TMA}$) at both 5-bar and 30-bar headspace pressures over 6 longitudinal serial passages ($T_1 \to T_6$, 12 experimental trajectories). From 751 raw taxa, two-stage quality filtering first retained 91 taxa reaching $\ge 1\%$ peak relative abundance in any passage and then retained the $S=81$ core bacterial and archaeal taxa detected in both host donors, followed by additive $10^{-4}$ smoothing and simplex renormalization.
+\end{itemize}
+
+\subsection*{Data and code availability}
+All analysis scripts, training pipelines, and preprocessed benchmark datasets (Venturelli et al.~\cite{venturelli2018deciphering}, Jin et al.~\cite{jin2023culturing}, and the quality-filtered $S=81$ rumen abundance matrix) are available at \url{https://github.com/karthikvasan99/SerialDilutionModel}. Neural ODE models were implemented in PyTorch 2.x~\cite{chen2018neural}. Inquiries regarding raw livestock rumen sequencing data should be directed to the dataset contributors at BiomEdit, LLC and Virginia Tech.
+
+\subsection*{Acknowledgments}
+We thank Bela Haifa Khairunisa, Niel Baxter, and Dwi Susanti (BiomEdit, LLC) as well as Christian Heryakusuma, Colin Short, and Biswarup Mukhopadhyay (Virginia Tech) for generating and contributing the livestock rumen bioreactor and metagenomic sequencing dataset.
+
+\subsection*{Competing interests}
+G.P. is an employee of BiomEdit, LLC. All other authors declare no competing interests.

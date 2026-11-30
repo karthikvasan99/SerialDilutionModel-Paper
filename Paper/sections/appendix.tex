@@ -1,0 +1,132 @@
+\clearpage
+\onecolumn
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theHfigure}{S\arabic{figure}}
+\setcounter{figure}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theHtable}{S\arabic{table}}
+\setcounter{table}{0}
+\section*{Supplementary Information: Appendix and Extended Discussion}
+\label{sec:appendix}
+
+\subsection*{Supplementary Table S1: LSTM Baseline Benchmark}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Quantitative benchmark on the 73 held-out combinatorial gut consortia (Venturelli et al.; $t \in [12, 60]$\,h) comparing our $K=7$ Physical Neural ODE against the Baranwal et al.\ 2022 LSTM~\cite{baranwal2022recurrent} ($12 \to 2048 \to 12$).} Both models were trained on the identical 102-community training split and rolled out autoregressively from $t = 0\text{ h}$ on the 73 test consortia ($\text{OD}_{600}$ units, clipped $\ge 0$). The reproduced LSTM matches the published notebook per-timepoint $r^2$ ($t = 12\text{--}60\text{ h}$: $[0.735, 0.729, 0.732, 0.686, 0.681]$ reproduced vs.\ $[0.74, 0.73, 0.74, 0.70, 0.69]$ stored in the notebook; ODE per-timepoint $r^2 = [0.792, 0.841, 0.840, 0.834, 0.784]$). Unlike the ODE, the LSTM predicts spurious growth for uninoculated species ($>10^{-3}$ OD on $59.3\%$ of $t_0=0$ zero entries) and degrades on lower-entropy or compositionally distant consortia.}
+\label{tab:lstm_benchmark}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c c@{}}
+\toprule
+\textbf{Evaluation Metric (73 Test Consortia, $12\text{--}60$\,h)} & \textbf{Physical Neural ODE ($K=7$)} & \textbf{LSTM~\cite{baranwal2022recurrent} (2022)} \\
+\midrule
+Total Trainable Parameters & \textbf{153} & 16,916,492 \\
+$\text{OD}_{600}$ Pearson $r$ (All 12 taxa, $N = 4,380$) & \textbf{0.9035} & 0.8438 \\
+$\text{OD}_{600}$ Pearson $r$ (Inoculated taxa, $N = 1,225$) & \textbf{0.8461} & 0.7829 \\
+$\text{OD}_{600}$ Global Coefficient of Determination ($R^2$) & \textbf{0.8159} & 0.7031 \\
+$\text{OD}_{600}$ Error (MSE / MAE) & \textbf{0.0031} / \textbf{0.0203} & 0.0050 / 0.0322 \\
+Relative Abundance Pearson $r$ / $R^2$ & \textbf{0.9140} / \textbf{0.8353} & 0.7879 / 0.6131 \\
+Simplex Kullback-Leibler Divergence (nats) & \textbf{0.1414} & 0.6143 \\
+Per-Community Trajectory Pearson $r$ (Mean / Median) & \textbf{0.8719} / \textbf{0.9124} & 0.7631 / 0.8769 \\
+Complexity Invariance ($r$ vs.\ Initial Shannon $H$) & $r = -0.0004\ (p = 0.997)$ & $r = +0.3850\ (p = 7.70 \times 10^{-4})$ \\
+Compositional Generalization ($r$ vs.\ Mean Bray-Curtis) & $r = +0.0035\ (p = 0.977)$ & $r = -0.4716\ (p = 2.54 \times 10^{-5})$ \\
+Uninoculated Leakage ($t_0 = 0$; Pct.\ $>10^{-3}$ / Max OD) & \textbf{0.0\%} / \textbf{0.0000} & 59.3\% / 0.2401 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Hyperparameter Selection and Cross-Validation Procedure}
+\label{sec:si_hyperparam}
+
+Across all three empirical benchmarks, structural and regularization hyperparameters---specifically latent resource dimensionality $K$, byproduct yield ceiling $c_w$, initial inoculum biomass scaling $b_0$, and self-limitation penalty $\lambda_\alpha$ (with low latent dimensionality $K \ll S$ itself regularizing $\mathbf{\Theta}$ and $W$, i.e., $\lambda_w = 0$)---were chosen strictly from out-of-sample cross-validation on training communities or conditions prior to evaluating held-out test consortia or zero-shot transfer regimes. Candidate models were ranked by mean held-out discrete simplex Kullback-Leibler (KL) divergence across post-inoculation timepoints or passages, ensuring that selected configurations capture relative community composition without overfitting training abundance noise:
+\begin{itemize}
+    \item \textbf{Combinatorial gut consortia (Venturelli et al.):} Holding the 73 test communities untouched, the 102 training consortia were randomly partitioned into 5 deterministic folds (seed 42). Exhaustive grid search spanned $K \in \{2, \dots, 8\}$, $c_w \in \{0.20, 0.40, 0.60, 0.80\}$, and $\lambda_\alpha \in \{0.0, 10^{-4}, 10^{-3}, 10^{-2}\}$ on $\sum_i \alpha_i^2$ (112 combinations $\times$ 5 folds; 400 epochs/fold under generalized KL training with explicit 24-hour $1:20$ transfers, 75\% scheduled teacher forcing across 12-hour observations with open-loop checkpoint selection at $\beta_{\text{tf}} = 0$, Adam $\text{lr} = 0.020$, Euler step $\Delta t = 0.05$, and $1/K$-normalized initial basal resources $R_{0,k} = 3.5/K$). Evaluating held-out fold rollouts over $t \in [12, 60]\,\text{h}$ ($\epsilon = 10^{-6}$) showed that high-rank / high-cross-feeding models ($K \ge 6$ with $c_w \ge 0.60$) suffered forward-Euler overflows at 600 training epochs (\texttt{NaN} rollouts on 1 to 7 of 10 random initializations on unseen synthetic combinatorial inocula), whereas across all strictly numerically stable configurations (0/10 training and synthetic stress overflows), $K = 7, c_w = 0.40, \lambda_\alpha = 0.01$ achieved the minimum held-out simplex KL ($0.1482 \pm 0.0079$ nats; lowest GKL $= 0.1100$). This selected architecture ($153$ trainable parameters) was retrained across 10 random initializations on all 102 training consortia for 600 epochs using the same 75\% scheduled teacher-forcing protocol, selecting the final checkpoint (seed 104) strictly by minimum open-loop training GKL loss prior to single-pass evaluation on the 73 held-out test consortia and comparison against the 2022 LSTM baseline (Supplementary Table~\ref{tab:lstm_benchmark}).
+    \item \textbf{Spatially structured microenvironments (Jin et al.):} With Plain Agar completely withheld, biological replicates ($R_1\text{--}R_3$) of No Carrier and Mucin Agar were evaluated under 3-fold leave-one-vessel-out cross-validation (200 epochs/fold, Euler $\Delta t = 0.05$, Adam $\text{lr} = 0.015$, 75\% scheduled teacher forcing with open-loop checkpoint tracking at $\beta_{\text{tf}} = 0$, learnable $B_0$ and $\log c$ initialized at $0$, and no $L_2$ penalty on $\mathbf{\Theta}$ or $W$), minimizing the equal-weighted validation simplex KL $\frac{1}{2}[\text{KL}_{\text{NoCar}} + \frac{1}{2}(\text{KL}_{\text{Mucin, c}} + \text{KL}_{\text{Mucin, s}})]$. Coarse sweeps over $K \in \{2, \dots, 6\}$, followed by boundary refinement over $c_w \in \{0.35, \dots, 0.85\}$, inoculum biomass initialization $b_{0,\text{init}} \in \{2.0, \dots, 25.0\}$, and $\lambda_\alpha \in \{0.0, \dots, 10^{-3}\}$ on $\sum_i \alpha_i^2$, selected $K = 5$, $c_w = 0.75$, $b_{0,\text{init}} = 20.0$, and $\lambda_\alpha = 0.0$ (mean validation KL $= 0.1721 \pm 0.0053$ nats, mean $\pm$ s.d.\ across folds; 436 parameters). The frozen configuration was retrained across five random initializations on all three vessels of No Carrier and Mucin Agar (350 epochs, selecting seed 101 by minimum open-loop training loss at $\beta_{\text{tf}} = 0$) and evaluated zero-shot on Plain Agar.
+    \item \textbf{Livestock rumen interventions (Plata et al.):} Training strictly across the 6 Cow OSU conditions ($1:200$ passaging from $T_1 \to T_6$, Euler $\Delta t = 0.05$, 350 epochs with 75\% scheduled teacher forcing and post-TF open-loop checkpoint selection), five-seed average validation over a 108-configuration grid ($K \in \{2, 3, 4\}$, $c_w \in \{0.20, 0.40, 0.60, 0.80\}$, $\text{lr} \in \{0.010, 0.015, 0.020\}$, $\lambda_\alpha \in \{0.01, 0.05, 0.15\}$) ranked by held-out Cow BRRS 30-bar validation KL unambiguously selected $K = 3, c_w = 0.20, \text{lr} = 0.020, \lambda_\alpha = 0.01$ ($0.9466 \pm 0.0044$ nats, mean $\pm$ s.e.m.\ across 5 seeds; top 20 configurations all $K=3$), keeping all 5-bar Cow BRRS test conditions strictly unseen prior to final evaluation (selecting seed 104 from the 5 OSU seeds by minimum open-loop OSU loss).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/German_Appendix_Resource_Allocation_Contrast_Vectors.png}
+\caption{\textbf{Initial 5-bar resource capacity projections along orthogonalized and chemical contrast directions.} Learned initial resource profiles $R_0^{(e)} \in \mathbb{R}^3$ for 5-bar Basal Control, $+\text{MeOH}$, and $+\text{TMA}$ projected onto unit basal syngas ($u_{\mathrm{Syngas}}$), Methanol contrast ($v_{\mathrm{MeOH}}$; $\|\Delta R_{\mathrm{MeOH, 5b}}\|_2 = 4.631$), and TMA contrast ($v_{\mathrm{TMA}}$; $\|\Delta R_{\mathrm{TMA, 5b}}\|_2 = 2.980$) directions, demonstrating distinct separation from basal energy ($97.9^\circ$ and $62.4^\circ$) and near-antipodal opposition between chemical amendments ($160.1^\circ$).}
+\label{fig:supp_german_cap}
+\end{figure}
+
+\subsection*{Supplementary Note 1: Assessing Latent Parameter Invariance Across Environmental Contexts}
+\label{note:invariance}
+
+A central premise of the low-dimensional Consumer-Resource Model (CRM) presented in this work is that multispecies microbial assembly can be projected onto a coarse-grained latent metabolic resource space ($K \ll S$). In our analyses across combinatorial gut consortia (Venturelli et al.) and spatial microenvironments (Jin et al.), holding the consumption affinity matrix $\mathbf{\Theta} \in \mathbb{R}^{S \times K}$ and byproduct cross-feeding stoichiometry $W \in \mathbb{R}^{K \times K}$ constant across conditions yielded robust predictive accuracy, enabling out-of-sample combinatorial forecasting and zero-shot transfer onto unseen physical carriers. 
+
+However, whether such latent metabolic parameters can be treated as strictly \textit{invariant} across radically different environmental, nutritional, and physiological regimes is a critical open question in ecological modeling that warrants explicit investigation:
+
+\begin{enumerate}
+    \item \textbf{Phenotypic and Transcriptional Plasticity:} Microorganisms are not static chemical reaction networks with fixed kinetic coefficients. Under changing nutrient regimes, bacteria actively rewire their metabolic networks via hierarchical catabolite repression (e.g., CRP-cAMP in Proteobacteria, CcpA in Firmicutes), diauxic switches, and stringent response signaling. While a single low-dimensional representation $\mathbf{\Theta}_i$ captures the average effective resource utilization under a given background macro-environment, introducing a consortium into fundamentally distinct chemical milieus (e.g., switching from sugar-rich broth to mucin glycans or lipid-rich regimes) may induce transcriptional reprogramming that alters effective uptake affinities.
+    
+    \item \textbf{Context-Dependent Latent Resource Projections:} The latent axes $k \in \{1, \dots, K\}$ do not correspond to individual molecular species; rather, they represent composite biochemical niches or orthogonal resource pools emergent from the physical environment. Consequently, when the background nutrient composition changes drastically, the physical interpretation of the latent coordinate system may rotate. Testing whether latent coordinates remain stable across disparate media will require systematic multi-environment benchmarks where communities are profiled across defined, systematically perturbed nutrient gradients.
+    
+    \item \textbf{Hierarchical and Contextual Parameter Formulations:} To rigorously address potential parameter drift without abandoning parameter efficiency, future extensions could formulate $\mathbf{\Theta}$ hierarchically:
+    \begin{equation}
+    \mathbf{\Theta}_{i}^{(e)} = \mathbf{\Theta}_{i}^{(\text{core})} + \Delta \mathbf{\Theta}_{i}^{(e)},
+    \end{equation}
+    where $\mathbf{\Theta}_{i}^{(\text{core})}$ represents the genome-encoded baseline metabolic archetype for species $i$, and $\Delta \mathbf{\Theta}_{i}^{(e)}$ parameterizes condition-specific physiological adjustments constrained by an empirical sparsity or shrinkage prior ($\|\Delta \mathbf{\Theta}_{i}^{(e)}\|_2 \ll \|\mathbf{\Theta}_{i}^{(\text{core})}\|_2$). This architecture would allow models to quantify the exact degree of biological invariance across conditions while preventing overfitting.
+    
+    \item \textbf{Experimental Validation of Invariance Boundaries:} High-throughput automated culturing paired with metabolomic (LC-MS) and transcriptomic (RNA-seq) profiling will be crucial to empirically demarcate the boundaries of parameter invariance. By measuring intracellular pathway fluxes alongside community abundance trajectories, future studies can directly correlate changes in inferred latent traits with differential expression of specific transporter and enzyme regulons.
+\end{enumerate}
+
+
+\subsection*{Supplementary Note 2: Metacommunity Formulation of Spatial Microenvironments}
+\label{note:metacommunity}
+
+In Section~\ref{subsec:pollard}, our analysis of the Jin et al. dataset formalizes spatial partitioning within the theoretical framework of \textbf{metacommunity ecology}. A metacommunity consists of a network of discrete local habitat patches linked by the dispersal or migration of multiple interacting species. 
+
+In the serial dilution experiments analyzed:
+\begin{itemize}
+    \item \textbf{Patch Heterogeneity:} Each culture vessel constitutes a two-patch metacommunity comprising:
+    \begin{enumerate}
+        \item A sessile, surface-associated habitat: the porous hydrogel carrier beads ($c$), providing high surface area for attachment and localized nutrient retention.
+        \item A well-mixed, planktonic habitat: the surrounding liquid supernatant ($s$), characterized by rapid convective transport and high dilution risk.
+    \end{enumerate}
+    \item \textbf{Dispersal and Asymmetric Washout:} Species persistence is governed by the interplay between local consumer-resource growth within each patch and bidirectional dispersal kinetics ($k_{\text{attach}, i}$ from liquid to carrier; $k_{\text{shed}, i}$ from carrier to liquid). Crucially, the physical serial passaging imposes asymmetric source-sink dynamics: liquid supernatant is diluted $1:30$ into fresh broth, whereas hydrogel beads are transferred with $20\%$ retention via manual tweezers. This establishes a physical ``lifeboat'' mechanism in the carrier patch that shields adherent strains from planktonic washout mortality.
+    \item \textbf{Generalization to Novel Metacommunities:} By estimating species-level dispersal rates ($k_{\text{attach}}, k_{\text{shed}}$) and conserved metabolic traits ($\mathbf{\Theta}$) on liquid and mucin-carrier patches, the model demonstrates the capacity to predict community assembly zero-shot when transferred into an entirely unobserved metacommunity environment (Plain Agar), confirming that coupled CRM dynamics capture generalizable metacommunity principles.
+\end{itemize}
+
+
+\subsection*{Supplementary Note 3: Reconciling Low-Dimensional Consumer-Resource Kinetics with Long-Term Biodiversity Maintenance ($K \ll S$)}
+\label{note:coexistence}
+
+A central theoretical paradox in applying low-dimensional consumer-resource models to complex microbiomes is the classical competitive exclusion principle: at steady state, $K$ limiting resources cannot support more than $K$ coexisting consumer species ($S \le K$)~\cite{macarthur1970species,tilman1982resource}. Yet, longitudinal serial dilution experiments routinely demonstrate the stable, long-term coexistence of dozens to hundreds of taxa over multiple passages in simple media, typically stabilizing within 6--7 dilution cycles~\cite{goldford2018emergent,jin2023culturing}.
+
+To understand why standard consumer-resource models suffer from catastrophic diversity collapse when $K \ll S$, consider the classical MacArthur-Chesson timescale separation mapping~\cite{macarthur1970species,chesson1990macarthur}. When the turnover of resources is fast relative to microbial growth rates, resource concentrations equilibrate rapidly to their quasi-steady-state values:
+\begin{equation}
+R_k^*(t) \approx \frac{R_{0, k}}{1 + \sum_{j=1}^S N_j(t) \Theta_{jk}}.
+\end{equation}
+In the linear regime, Taylor expanding $R_k^*$ around zero consumer density yields an equivalent Generalized Lotka-Volterra (gLV) dynamical system:
+\begin{equation}
+\frac{dN_i}{dt} \approx N_i \left( r_i - \sum_{j=1}^S \alpha_{ij} N_j \right),
+\end{equation}
+where the effective interspecies competition matrix is given by the metabolic niche overlap:
+\begin{equation}
+\alpha_{ij} = \sum_{k=1}^K \frac{\Theta_{ik} \Theta_{jk}}{c_k}.
+\label{eq:niche_overlap}
+\end{equation}
+
+Equation~(\ref{eq:niche_overlap}) exposes the fundamental vulnerability of unaugmented consumer-resource models:
+\begin{enumerate}
+    \item \textbf{Rank-Deficient Interaction Matrix:} The $S \times S$ interaction matrix $\mathbf{A} = [\alpha_{ij}]$ is generated by the outer product of the $S \times K$ consumption affinity matrix $\mathbf{\Theta}$, giving $\operatorname{rank}(\mathbf{A}) \le K$. Consequently, $\mathbf{A}$ possesses at least $S - K$ zero eigenvalues.
+    \item \textbf{Weak Intraspecific Competition:} Intraspecific self-limitation is given by $\alpha_{ii} = \sum_{k=1}^K \Theta_{ik}^2 / c_k$. For species with similar metabolic preferences ($\mathbf{\theta}_i \approx \mathbf{\theta}_j$), interspecific competition is nearly identical to intraspecific competition ($\alpha_{ij} \approx \alpha_{ii}$). Without diagonal dominance ($\alpha_{ii} > \alpha_{ij}$), any slight fitness asymmetry causes competitive exclusion, reducing the surviving community to at most $K$ taxa.
+\end{enumerate}
+
+In empirical microbial communities, stable coexistence is maintained by physical and ecological mechanisms that operate beyond pure nutrient exploitation, including density-dependent physical crowding, self-shading, accumulation of toxic autologous metabolic byproducts, and localized bacteriophage or host immune predation~\cite{barbier2020generic}. 
+
+To reconcile a compact, low-dimensional latent space ($K=3\text{--}7$) with sustained biodiversity ($S=50$ or $S=81$), our framework explicitly introduces non-linear intraspecific self-limitation:
+\begin{equation}
+\frac{dN_i}{dt} = N_i(t) \sum_{k=1}^K R_k(t) \Theta_{ik} - \alpha_i N_i(t)^2.
+\end{equation}
+In the effective gLV mapping, this augments the diagonal terms of the interaction matrix:
+\begin{equation}
+\tilde{\alpha}_{ii} = \alpha_{ii} + \alpha_i, \quad \tilde{\alpha}_{ij} = \alpha_{ij} \quad (i \ne j),
+\end{equation}
+which strictly enforces diagonal dominance ($\tilde{\alpha}_{ii} > \tilde{\alpha}_{ij}$). 
+
+When simulated over extended horizons (e.g., beyond 50--100 serial dilution cycles), the unaugmented model ($\alpha_i = 0$) exhibits a slow, progressive diversity collapse, asymptotically purging taxa until only $K$ survivors remain. In contrast, the model augmented with intraspecific self-limitation stabilizes rapidly by passage 5--6, preserving observed community richness and Shannon diversity across indefinite serial passaging cycles without requiring $K \ge S$.
