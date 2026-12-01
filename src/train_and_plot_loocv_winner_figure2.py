@@ -54,7 +54,7 @@ def compute_kl(t, p, eps=1e-12, clamp_min=1e-9):
 # Import ModularCRM from thorough_loocv_fixed_b0
 from thorough_loocv_fixed_b0 import ModularCRM
 
-def train_winner(K=5, c_w=0.75, b0_val=20.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104)):
+def train_winner(K=6, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104)):
     print(
         f"Training 5-seed LOOCV Winner ensemble (dt=0.05, no Theta/W L2, learnable B0 & log_c): "
         f"K={K}, c_w={c_w}, b0_init={b0_val}, reg_alpha={reg_alpha}, seeds={list(seeds)}...",
@@ -78,7 +78,7 @@ def train_winner(K=5, c_w=0.75, b0_val=20.0, reg_alpha=0.0, epochs=350, lr=0.015
             optimizer.zero_grad()
             tf_ratio = max(0.0, 1.0 - (epoch / (epochs * 0.75)))
 
-            # 1. No Carrier (pure 1:100 multiplicative transfer + residual R carryover)
+            # 1. No Carrier (1:15000 inoculating-loop dilution + residual R carryover)
             p_no = model.forward_no_carrier(p0, tf_target=no_c_tensor, tf_ratio=tf_ratio)
             ratio_no = torch.clamp(no_c_tensor, min=1e-12) / torch.clamp(p_no, min=1e-9)
             loss = torch.sum(torch.where(no_c_tensor > 0, no_c_tensor * torch.log(ratio_no), torch.zeros_like(no_c_tensor)), dim=-1).mean()
@@ -120,7 +120,7 @@ def train_winner(K=5, c_w=0.75, b0_val=20.0, reg_alpha=0.0, epochs=350, lr=0.015
         B0_fin, c_fin = model.get_scales()
     print(f"Selected Seed {best_overall_seed} by minimum open-loop training loss = {best_overall_loss:.4f} (B0={float(B0_fin):.2f}, c={float(c_fin):.3f})", flush=True)
 
-    ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K5.pt')
+    ckpt_path = os.path.join(PROJECT_ROOT, 'Data', f'Winning_LOOCV_ModularCRM_K{K}.pt')
     torch.save({
         'state_dict': best_overall_weights,
         'K': K, 'c_w': c_w, 'b0_val': b0_val,
@@ -132,7 +132,7 @@ def train_winner(K=5, c_w=0.75, b0_val=20.0, reg_alpha=0.0, epochs=350, lr=0.015
     return model
 
 def main():
-    model = train_winner(K=5, c_w=0.75, b0_val=20.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104))
+    model = train_winner(K=6, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104))
     model.eval()
     
     with torch.no_grad():
@@ -243,7 +243,7 @@ def main():
     
     # Save global summary CSV
     df_summary = pd.DataFrame([
-        {'Model': 'LOOCV Winner (K=5, cw=0.75, b0_init=20.0, reg_alpha=0.0)', 'Sup_R2': r2_s, 'Sup_r': r_s, 'Sup_rho': rho_s, 'Sup_KL': kl_s,
+        {'Model': 'LOOCV Winner (K=6, cw=0.50, b0_init=5.0, reg_alpha=0.0)', 'Sup_R2': r2_s, 'Sup_r': r_s, 'Sup_rho': rho_s, 'Sup_KL': kl_s,
          'Car_R2': r2_c, 'Car_r': r_c, 'Car_rho': rho_c, 'Car_KL': kl_c,
          'Comb_R2': r2_comb, 'Comb_r': r_comb, 'Comb_rho': rho_comb, 'Comb_KL': kl_comb},
         {'Model': 'Static Inoculum Null (p0)', 'Sup_R2': null_r2_s, 'Sup_r': null_r_s, 'Sup_rho': np.nan, 'Sup_KL': null_kl_s,
@@ -404,12 +404,12 @@ def main():
     
     plt.tight_layout()
     
-    # Save output figure
+    # Save output figures
     out_paper = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
+    
     fig.savefig(out_paper, dpi=300, bbox_inches='tight')
     plt.close()
-
-    print(f"Successfully saved publication Figure 2 to:\n  - {out_paper}", flush=True)
+    
 
 if __name__ == '__main__':
     main()

@@ -35,6 +35,14 @@ edge_grid = [
     {'K': 3, 'c_w': 0.75, 'b0_val': 20.0, 'reg_alpha': 0.00000},
     {'K': 5, 'c_w': 0.75, 'b0_val': 20.0, 'reg_alpha': 0.00000},
     {'K': 6, 'c_w': 0.75, 'b0_val': 20.0, 'reg_alpha': 0.00000},
+
+    # 5. Edge resolution around K=6 coarse winner (c_w=0.50, b0_init=10.0)
+    {'K': 6, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.00000},
+    {'K': 6, 'c_w': 0.35, 'b0_val': 10.0, 'reg_alpha': 0.00000},
+    {'K': 6, 'c_w': 0.65, 'b0_val': 10.0, 'reg_alpha': 0.00000},
+    {'K': 6, 'c_w': 0.50, 'b0_val':  5.0, 'reg_alpha': 0.00000},
+    {'K': 6, 'c_w': 0.50, 'b0_val': 20.0, 'reg_alpha': 0.00000},
+    {'K': 7, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.00000},
 ]
 
 print(f"{'Idx':>3} | {'K':>2} | {'c_w':>4} | {'b0':>4} | {'reg_a':>8} | {'Params':>6} | {'LOOCV Comb KL':>14} | {'Std':>6} | {'Val NoCar':>10} | {'Val Mucin':>10}", flush=True)

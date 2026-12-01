@@ -1,6 +1,6 @@
 """
 Generate Publication Figure 3 (1-row 3-panel) for Pollard (Jin et al.) Dataset
-Uses strictly zero-shot 3-fold LOOCV Winner (Winning_LOOCV_ModularCRM_K5.pt; K=5, c_w=0.75, learnable B0 & log_c)
+Uses strictly zero-shot 3-fold LOOCV Winner (Winning_LOOCV_ModularCRM_K6.pt; K=6, c_w=0.50, b0_init=5.0, reg_alpha=0.0)
 Panel a: Experimental carrier metacommunity protocol schematic (passaging + exchange/sequencing)
 Panel b: Zero-shot parity plotted in Log10 Scale, reporting linear-scale Pearson r
 Panel c: Passage-by-passage predictive fidelity (P1 to P6) in linear Pearson r with Inoculum Null
@@ -22,7 +22,6 @@ import shutil
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-os.makedirs(PAPER_FIG_DIR, exist_ok=True)
 
 device = torch.device('cpu')
 print(f"Using compute device: {device}", flush=True)
@@ -49,10 +48,10 @@ from thorough_loocv_fixed_b0 import ModularCRM
 from pollard_metacommunity_schematic_mockup import draw_combined_schematic
 
 # Load 100% zero-shot LOOCV winner checkpoint
-ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K5.pt')
+ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K6.pt')
 ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
 model = ModularCRM(
-    N=50, K=ckpt['K'], c_w=ckpt['c_w'], b0_val=ckpt.get('b0_val', 2.00)
+    N=50, K=ckpt['K'], c_w=ckpt['c_w'], b0_val=ckpt.get('b0_val', 5.00)
 ).to(device)
 model.load_state_dict(ckpt['state_dict'])
 model.eval()
@@ -197,8 +196,9 @@ ax2.legend(handles=[rects1, rects2, rects3, line_null],
            loc='upper left', ncol=2, frameon=True, facecolor='white', framealpha=0.94,
            edgecolor='#cccccc', fontsize=13.5, columnspacing=0.9)
 
-# Save figure
+# Save figures
 out_paper = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
+
 fig.savefig(out_paper, dpi=300, bbox_inches='tight', pad_inches=0.08, facecolor='white')
 plt.close(fig)
 

@@ -82,8 +82,6 @@ class ModularCRM(nn.Module):
         preds_c, preds_s = [], []
         Nc_curr = torch.zeros_like(p0_vec)
         Ns_curr = p0_vec * B0
-        Rt_curr = R0_batch
-        eta = 1.0 / 30.0
         n_steps = int(round(1.0 / dt))
 
         for p in range(6):
@@ -93,15 +91,14 @@ class ModularCRM(nn.Module):
                 R_0 = R0_batch
             else:
                 if tf_ratio > 0.0 and tf_targets is not None:
-                    target_c, target_s = tf_targets
+                    target_c, _ = tf_targets
                     Nc_tf = tf_ratio * (target_c[:, p-1, :] * Nc_curr.sum(dim=-1, keepdim=True)) + (1.0 - tf_ratio) * Nc_curr
-                    Ns_tf = tf_ratio * (target_s[:, p-1, :] * Ns_curr.sum(dim=-1, keepdim=True)) + (1.0 - tf_ratio) * Ns_curr
                 else:
                     Nc_tf = Nc_curr
-                    Ns_tf = Ns_curr
-                Nc_0 = torch.clamp(0.2 * Nc_tf, min=0.0)
-                Ns_0 = torch.clamp(eta * Ns_tf, min=0.0)
-                R_0 = eta * Rt_curr + (1.0 - eta) * R0_batch
+                # Strictly bead carryover only: 20% bead biomass, zero supernatant & zero residual resources
+                Nc_0 = torch.clamp(0.20 * Nc_tf, min=0.0)
+                Ns_0 = torch.zeros_like(Ns_curr)
+                R_0 = R0_batch
 
             Nc, Ns, Rt = Nc_0, Ns_0, R_0
             for _ in range(n_steps):
@@ -119,7 +116,6 @@ class ModularCRM(nn.Module):
 
             Nc_curr = torch.clamp(Nc, min=0.0)
             Ns_curr = torch.clamp(Ns, min=0.0)
-            Rt_curr = torch.clamp(Rt, min=0.0)
             preds_c.append(Nc_curr / (Nc_curr.sum(dim=-1, keepdim=True) + 1e-8))
             preds_s.append(Ns_curr / (Ns_curr.sum(dim=-1, keepdim=True) + 1e-8))
 
@@ -134,7 +130,7 @@ class ModularCRM(nn.Module):
         preds = []
         N_curr = p0_vec * B0
         Rt_curr = R0_batch
-        eta = 1.0 / 100.0
+        eta = 1.0 / 15000.0
         n_steps = int(round(1.0 / dt))
 
         for p in range(6):

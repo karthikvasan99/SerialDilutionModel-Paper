@@ -280,10 +280,7 @@ def draw_combined_schematic(ax):
         color=C_RED, lw=2.3, rad=-0.20, head_length=0.58, head_width=0.38, mutation_scale=12, zorder=5.5
     )
 
-    ax.text(mid_x, 5.44, "Biofilm carryover (20%)", ha="center", va="center", fontsize=13.2, fontweight="bold", color=C_BEAD_EDGE, zorder=6)
-    ax.annotate("", xy=(9.00, 5.04), xytext=(5.00, 5.04),
-                arrowprops=dict(arrowstyle="-|>,head_width=0.36,head_length=0.54", color=C_TEAL, lw=2.4), zorder=5)
-    ax.text(mid_x, 4.62, "Liquid carryover ($1:30$)", ha="center", va="center", fontsize=13.2, fontweight="bold", color=C_TEAL, zorder=6)
+    ax.text(mid_x, 5.26, "Biofilm carryover\n(20%)", ha="center", va="center", fontsize=14.2, fontweight="bold", color=C_BEAD_EDGE, linespacing=1.18, zorder=6)
 
     # RIGHT VESSEL: Start of Passage m+1
     draw_test_tube(ax, t2_x, yb, w, h, lh)
@@ -392,7 +389,6 @@ def main():
     out_paper = os.path.join(FIG_DIR, "Pollard_Metacommunity_Schematic_Mockup.png")
     plt.savefig(out_paper, dpi=300, bbox_inches="tight", pad_inches=0.05, facecolor="white")
     plt.close()
-    print(f"Saved schematic mockup to: {out_paper}")
 
 
 if __name__ == "__main__":

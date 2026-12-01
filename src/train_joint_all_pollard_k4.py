@@ -2,7 +2,7 @@
 Train the physical two-patch ModularCRM model jointly across ALL conditions
 in Jin et al. (Pollard) dataset (No Carrier, Plain Agar, and Mucin Agar) using the
 exact LOOCV-selected hyperparameter configuration:
-  - K = 5, c_w = 0.75, learnable B0 (init = 20.0) & log_c (init = 0.0), reg_alpha = 0.0 (no Theta/W L2)
+  - K = 6, c_w = 0.50, learnable B0 (init = 5.0) & log_c (init = 0.0), reg_alpha = 0.0 (no Theta/W L2)
   - dt = 0.05, lr = 0.015, epochs = 350, 5 seeds ([42, 101..104], min open-loop loss), tf_decay = 0.75
 
 Physical sharing structure:
@@ -12,9 +12,9 @@ Physical sharing structure:
   - Shared consumption affinities Theta, cross-feeding W, and self-limitation alpha across ALL conditions
 
 Exports:
-  - Data/Joint_AllConditions_ModularCRM_K5.pt
-  - Data/Pollard_Joint_AllConditions_Theta_K5.csv
-  - Data/Pollard_Joint_AllConditions_FitSummary_K5.csv
+  - Data/Joint_AllConditions_ModularCRM_K6.pt
+  - Data/Pollard_Joint_AllConditions_Theta_K6.csv
+  - Data/Pollard_Joint_AllConditions_FitSummary_K6.csv
 """
 
 import os
@@ -91,9 +91,9 @@ def main():
     p0 = torch.tensor(inoc_norm.mean(axis=0).values, dtype=torch.float32, device=device).unsqueeze(0).expand(3, -1)
 
     # 2. Exact hyperparameters matching zero-shot LOOCV winner
-    K = 5
-    c_w = 0.75
-    b0_val = 20.0
+    K = 6
+    c_w = 0.50
+    b0_val = 5.0
     reg_alpha = 0.0
     epochs = 350
     lr = 0.015
@@ -234,7 +234,7 @@ def main():
     r0_base_np = R0_base.cpu().numpy()
     r0_mucin_np = R0_mucin.cpu().numpy()
 
-    ckpt_out = os.path.join(PROJECT_ROOT, 'Data', 'Joint_AllConditions_ModularCRM_K5.pt')
+    ckpt_out = os.path.join(PROJECT_ROOT, 'Data', 'Joint_AllConditions_ModularCRM_K6.pt')
     torch.save({
         'state_dict': {k: v.cpu() for k, v in model.state_dict().items()},
         'strains': strains,
@@ -276,10 +276,10 @@ def main():
         'Mean_Obs_MucinSupernatant': mucin_s_tensor.cpu().numpy().mean(axis=(0, 1)),
     })
 
-    theta_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_Theta_K5.csv')
+    theta_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_Theta_K6.csv')
     df_theta.to_csv(theta_csv, index=False)
 
-    fit_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_FitSummary_K5.csv')
+    fit_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_FitSummary_K6.csv')
     df_metrics.to_csv(fit_csv, index=False)
 
     print(f"\nR0_base (shared No Carrier & Plain Agar): {np.round(r0_base_np, 4)}")
