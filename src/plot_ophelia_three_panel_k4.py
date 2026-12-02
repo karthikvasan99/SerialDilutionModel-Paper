@@ -44,25 +44,26 @@ test_valid = [
 ]
 val_tensor = torch.tensor(np.array(test_valid), dtype=torch.float32, device=device)
 
-ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K7.pth')
+ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K8.pth')
 ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
-K = ckpt.get('K', 7)
-cw = ckpt.get('c_w', 0.60)
+K = ckpt.get('K', 8)
+cw = ckpt.get('c_w', 0.80)
 dil = ckpt.get('dilution_factor', 20.0)
-print(f"Loaded checkpoint from {ckpt_path} (K={K}, c_w={cw}, D={dil:.0f})")
+dt = ckpt.get('dt', 0.01)
+print(f"Loaded checkpoint from {ckpt_path} (K={K}, c_w={cw}, D={dil:.0f}, dt={dt})")
 
 model = OpheliaByproductODE(K=K, max_crossfeed=cw, dilution_factor=dil).to(device)
 model.load_state_dict(ckpt['model_state_dict'])
 model.eval()
 
 with torch.no_grad():
-    val_pred = model(val_tensor[:, 0, :])
+    val_pred = model(val_tensor[:, 0, :], dt=dt)
 
 val_true_np = val_tensor.cpu().numpy()
 val_pred_np = val_pred.cpu().numpy()
 N_test = val_true_np.shape[0]
 
-features_path = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Test_Community_Accuracy_Features_K7.csv')
+features_path = os.path.join(PROJECT_ROOT, 'Data', f'Ophelia_Test_Community_Accuracy_Features_K{K}.csv')
 df_features = pd.read_csv(features_path)
 
 lin_traj_r = []

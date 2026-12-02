@@ -4,7 +4,7 @@ import pandas as pd
 from thorough_loocv_fixed_b0 import evaluate_loocv, PROJECT_ROOT
 
 print("="*105, flush=True)
-print("RESOLVING EDGES FOR LEARNABLE B0 & log_c MODEL (dt=0.05, NO Theta/W L2)", flush=True)
+print("RESOLVING EDGES FOR LEARNABLE B0 & log_c MODEL (dt=0.01, NO Theta/W L2)", flush=True)
 print("Exploring: c_w in [0.50..0.85], b0_init in [5..25], reg_alpha in [0..2e-4], and K in {3,4,5,6}", flush=True)
 print("="*105, flush=True)
 

@@ -48,17 +48,18 @@ from thorough_loocv_fixed_b0 import ModularCRM
 from pollard_metacommunity_schematic_mockup import draw_combined_schematic
 
 # Load 100% zero-shot LOOCV winner checkpoint
-ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K6.pt')
+ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K5.pt')
 ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
 model = ModularCRM(
     N=50, K=ckpt['K'], c_w=ckpt['c_w'], b0_val=ckpt.get('b0_val', 5.00)
 ).to(device)
 model.load_state_dict(ckpt['state_dict'])
 model.eval()
-print(f"Loaded {ckpt_path} (K={ckpt['K']}, c_w={ckpt['c_w']}, b0={ckpt['b0_val']})")
+dt_val = ckpt.get('dt', 0.01)
+print(f"Loaded {ckpt_path} (K={ckpt['K']}, c_w={ckpt['c_w']}, b0={ckpt['b0_val']}, dt={dt_val})")
 
 with torch.no_grad():
-    pred_pl_c, pred_pl_s = model.forward_carrier(p0, is_mucin=False, tf_ratio=0.0)
+    pred_pl_c, pred_pl_s = model.forward_carrier(p0, is_mucin=False, tf_ratio=0.0, dt=dt_val)
 
 obs_s = plain_s_tensor.cpu().numpy() # (3, 6, 50)
 pred_s = pred_pl_s.cpu().numpy()     # (3, 6, 50)

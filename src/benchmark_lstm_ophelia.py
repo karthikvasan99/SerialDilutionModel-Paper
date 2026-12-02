@@ -193,8 +193,8 @@ def main():
 
     print(f"LSTM training complete in {timeit.default_timer() - start:.1f}s ({n_params_lstm:,} params)", flush=True)
 
-    # Load frozen K=7 Neural ODE (explicit 24h 1:20 dilution)
-    ckpt = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K7.pth'), map_location='cpu', weights_only=False)
+    # Load frozen Neural ODE (explicit 24h 1:20 dilution, dt=0.01)
+    ckpt = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K8.pth'), map_location='cpu', weights_only=False)
     ode_model = OpheliaByproductODE(
         K=ckpt['K'],
         max_crossfeed=ckpt['c_w'],
@@ -206,7 +206,7 @@ def main():
 
     with torch.no_grad():
         val_tensor = torch.tensor(test_data_raw, dtype=torch.float32)
-        ode_test_od = ode_model(val_tensor[:, 0, :]).numpy()
+        ode_test_od = ode_model(val_tensor[:, 0, :], dt=ckpt.get('dt', 0.01)).numpy()
 
     rows = [
         compute_metrics(f"Physical Neural ODE (K={ckpt['K']})", test_data_raw, ode_test_od, train_data_raw, n_params_ode),

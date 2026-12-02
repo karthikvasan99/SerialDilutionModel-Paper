@@ -8,7 +8,7 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 echo "1. Reproducing Figure 1 (Neural ODE Architecture Schematic)..."
 "$PYTHON_BIN" "src/figure schematic.py"
 
-echo "2. Reproducing Figure 2 (Venturelli et al., K=7)..."
+echo "2. Reproducing Figure 2 (Venturelli et al., K=8)..."
 "$PYTHON_BIN" src/plot_ophelia_three_panel_k4.py
 
 echo "3. Reproducing Figure 3 (Jin et al., Zero-Shot Plain Agar K=5)..."

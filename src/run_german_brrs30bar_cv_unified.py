@@ -27,7 +27,9 @@ PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 DATA_PATH = os.path.join(PROJECT_ROOT, 'Data', 'German_processed_data.pt')
 OUT_CSV = os.path.join(PROJECT_ROOT, 'Data', 'German_BRRS30bar_CV_Unified_D200.csv')
 
-DILUTION_FACTOR = 200.0
+DILUTION_FACTOR = 500.0
+EPS_SEED = 1e-6
+DT_FIXED = 0.01
 OSU_IDX = [6, 7, 8, 9, 10, 11]
 BRRS_30B_IDX = [1, 3, 5]
 BRRS_5B_IDX = [0, 2, 4]
@@ -38,13 +40,13 @@ _raw_traj = torch.stack(list(_raw_data['trajectories'].values()), dim=0)
 _peaks = _raw_traj.amax(dim=(0, 1))
 _data_91 = _raw_traj[:, :, _peaks >= 0.01]
 _shared_mask = (_data_91[:6].sum(dim=(0, 1)) > 0) & (_data_91[6:].sum(dim=(0, 1)) > 0)
-_floored_raw = _data_91[:, :, _shared_mask] + 1e-4
-FLOORED_DATA = (_floored_raw / _floored_raw.sum(dim=-1, keepdim=True)).contiguous()
+_raw_81 = _data_91[:, :, _shared_mask]
+FLOORED_DATA = (_raw_81 / _raw_81.sum(dim=-1, keepdim=True)).contiguous()
 NUM_SPECIES = int(_shared_mask.sum())
 COND_ENV_IDS = torch.tensor([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5], dtype=torch.long)
 
 
-def euler_passage(N_start, R_start, Theta, W, alpha, c, dt=0.05):
+def euler_passage(N_start, R_start, Theta, W, alpha, c, dt=DT_FIXED):
     N_t, R_t = N_start, R_start
     Th_t = Theta.t()
     n_steps = int(round(1.0 / dt))
@@ -62,7 +64,7 @@ def euler_passage(N_start, R_start, Theta, W, alpha, c, dt=0.05):
 def evaluate_config_5seeds(args):
     K, c_w, lr, l2_alpha = args
     torch.set_num_threads(1)
-    epochs, dt = 350, 0.05
+    epochs, dt = 350, DT_FIXED
     inv_D, fresh_frac = 1.0 / DILUTION_FACTOR, (DILUTION_FACTOR - 1.0) / DILUTION_FACTOR
     seeds = [42, 101, 102, 103, 104]
     srows = []
@@ -98,7 +100,8 @@ def evaluate_config_5seeds(args):
 
             for p in range(1, 6):
                 Ri = (R_p * inv_D + fresh_frac * R0) if p > 1 else R0
-                Nf, R_p = euler_passage(torch.clamp(N_c * inv_D, min=0.0), Ri, Theta, W, alpha, c, dt=dt)
+                N0 = torch.clamp(N_c * inv_D, min=0.0) + EPS_SEED * (B0 * inv_D)
+                Nf, R_p = euler_passage(N0, Ri, Theta, W, alpha, c, dt=dt)
                 tb = Nf.sum(-1, keepdim=True) + 1e-12
                 xp = Nf / tb
                 tgt = tr_d[:, p]
@@ -130,7 +133,8 @@ def evaluate_config_5seeds(args):
                 Nc, R0, Rp, preds, kl = d[:, 0] * B0, R0_t[e], R0_t[e], [], 0.0
                 for p in range(1, 6):
                     Ri = (Rp * inv_D + fresh_frac * R0) if p > 1 else R0
-                    Nf, Rp = euler_passage(torch.clamp(Nc * inv_D, min=0.0), Ri, Theta, W, alpha, c, dt=dt)
+                    N0 = torch.clamp(Nc * inv_D, min=0.0) + EPS_SEED * (B0 * inv_D)
+                    Nf, Rp = euler_passage(N0, Ri, Theta, W, alpha, c, dt=dt)
                     xp = Nf / (Nf.sum(-1, keepdim=True) + 1e-12)
                     preds.append(xp)
                     tgt = d[:, p]

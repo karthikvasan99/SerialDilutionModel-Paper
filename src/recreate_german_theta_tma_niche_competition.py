@@ -44,8 +44,10 @@ alpha_t = params['alpha']
 R0_t = params['R0_table']
 B0_t = params['B0']
 c_t = params.get('c', torch.tensor(1.0))
-DILUTION_FACTOR = float(params.get('dilution_factor', 200.0))
-DT = float(params.get('dt', 0.05))
+DILUTION_FACTOR = float(params.get('dilution_factor', 500.0))
+EPS_SEED = float(params.get('eps_seed', 1e-6))
+DT = float(params.get('dt', 0.01))
+ENS_PREDS = params.get('ensemble_preds', None)
 
 Theta = Theta_t.numpy()
 R0_table = R0_t.numpy()
@@ -77,9 +79,8 @@ raw_81 = data_91[:, :, shared_mask]
 rel_raw = raw_81 / raw_81.sum(dim=-1, keepdim=True)
 rel_pct = rel_raw.numpy() * 100
 
-floored_raw = raw_81 + 1e-4
-floored_data = floored_raw / floored_raw.sum(dim=-1, keepdim=True)
-floored_np = floored_data.numpy()
+floored_data = rel_raw
+floored_np = rel_raw.numpy()
 
 target_idx = 0   # Methanomicrobium sp.
 pyr_idx      = 63  # Pyramidobacter sp. C12-8
@@ -88,7 +89,9 @@ iso4_idx     = [i for i, s in enumerate(strains_81) if 'ISO4-H5' in s][0]
 
 
 def simulate_condition_trajectory(cond_idx):
-    """Forward-integrate T1 -> T6 trajectories using the frozen Unified Byproduct ODE checkpoint."""
+    """Return T2..T6 predictions (5-seed ensemble when available, else winning checkpoint rollout)."""
+    if ENS_PREDS is not None:
+        return ENS_PREDS[cond_idx].numpy()
     N_curr = floored_data[cond_idx:cond_idx + 1, 0, :] * B0_t
     R0 = R0_t[cond_idx % 6 : cond_idx % 6 + 1]
     R_prev = R0
@@ -100,7 +103,7 @@ def simulate_condition_trajectory(cond_idx):
 
     with torch.no_grad():
         for p in range(1, 6):
-            N_t = torch.clamp(N_curr * inv_D, min=0.0)
+            N_t = torch.clamp(N_curr * inv_D, min=0.0) + EPS_SEED * (B0_t * inv_D)
             R_t = (R_prev * inv_D + fresh_frac * R0) if p > 1 else R0
             for _ in range(n_steps):
                 N_t = torch.clamp(N_t, min=0.0)

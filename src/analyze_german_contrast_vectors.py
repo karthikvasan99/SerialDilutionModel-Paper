@@ -1,12 +1,12 @@
 """
 Analyze Livestock Rumen Microbiome (Plata et al.) via the Unified Byproduct
-Cross-Feeding Consumer-Resource Neural ODE (diag(W) = 0, c_w = 0.20, D = 200, dt = 0.05).
+Cross-Feeding Consumer-Resource Neural ODE (diag(W) = 0, c_w = 0.80, D = 500, eps_seed = 1e-6, dt = 0.01).
 
 Trains strictly across the 6 Cow OSU conditions using CV-selected hyperparameters
-(K = 3, c_w = 0.20, lr = 0.020, l2_alpha = 0.01, 350 epochs with scheduled teacher forcing
-annealing beta_tf: 1.0 -> 0.0 over the first 75% of epochs). Evaluates 5 initializations
-[42, 101, 102, 103, 104], selecting the winning seed strictly by minimum Cow OSU open-loop
-training loss (zero Cow BRRS exposure).
+(K = 3, c_w = 0.80, lr = 0.020, l2_alpha = 0.01, eps_seed = 1e-6 on unfloored normalized targets,
+350 epochs with scheduled teacher forcing annealing beta_tf: 1.0 -> 0.0 over the first 75% of epochs).
+Evaluates 5 initializations [42, 101, 102, 103, 104], saving both the 5-seed ensemble predictions
+and the winning minimum-OSU-loss checkpoint (zero Cow BRRS exposure).
 
 Saves frozen parameters to Data/German_champion_model_params.pt and exports 5-bar / main
 contrast projections to Data/German_Contrast_Vector_Strain_Affinities.csv.
@@ -46,13 +46,14 @@ data_91 = raw_traj[:, :, mask_1pct]
 shared_mask = (data_91[:6].sum(dim=(0, 1)) > 0) & (data_91[6:].sum(dim=(0, 1)) > 0)
 strains_81 = [strains_91[i] for i in range(len(strains_91)) if shared_mask[i]]
 
-floored_raw = data_91[:, :, shared_mask].to(device) + 1e-4
-floored_data = floored_raw / floored_raw.sum(dim=-1, keepdim=True)
+raw_81 = data_91[:, :, shared_mask].to(device)
+floored_data = raw_81 / raw_81.sum(dim=-1, keepdim=True)
 
 N, K = len(strains_81), 3
-C_W = 0.20
-DILUTION_FACTOR = 200.0
-DT = 0.05
+C_W = 0.80
+DILUTION_FACTOR = 500.0
+EPS_SEED = 1e-6
+DT = 0.01
 LR = 0.020
 L2_ALPHA = 0.01
 EPOCHS = 350
@@ -113,7 +114,8 @@ def evaluate_split(model, idxs):
     kl_sum = 0.0
     for p in range(1, 6):
         R_in = (R_prev * inv_D + fresh_frac * R0) if p > 1 else R0
-        N_fin, R_prev = model.euler_passage(torch.clamp(N_curr * inv_D, min=0.0), R_in, Theta, W, alpha, c, dt=DT)
+        N0 = torch.clamp(N_curr * inv_D, min=0.0) + EPS_SEED * (B0 * inv_D)
+        N_fin, R_prev = model.euler_passage(N0, R_in, Theta, W, alpha, c, dt=DT)
         xp = N_fin / (N_fin.sum(dim=-1, keepdim=True) + 1e-12)
         preds.append(xp)
         tgt = d[:, p, :]
@@ -124,7 +126,7 @@ def evaluate_split(model, idxs):
     return pr, kl_sum / 5.0, float(pearsonr(tr.flatten(), pr.flatten())[0])
 
 
-# Train 5-seed ensemble strictly on Cow OSU (K=3, c_w=0.20, D=200, proper_tf)
+# Train 5-seed ensemble strictly on Cow OSU
 train_indices = [6, 7, 8, 9, 10, 11]
 train_data = floored_data[train_indices]
 train_seed = train_data[:, 0, :]
@@ -135,6 +137,7 @@ fresh_frac = (DILUTION_FACTOR - 1.0) / DILUTION_FACTOR
 best_overall_loss = float('inf')
 best_overall_seed = None
 best_overall_weights = None
+all_seed_preds = []
 
 for s in SEEDS:
     torch.manual_seed(s)
@@ -155,7 +158,7 @@ for s in SEEDS:
         tf_ratio = max(0.0, 1.0 - (ep / (EPOCHS * 0.75)))
 
         for p in range(1, 6):
-            N0 = torch.clamp(N_curr * inv_D, min=0.0)
+            N0 = torch.clamp(N_curr * inv_D, min=0.0) + EPS_SEED * (B0 * inv_D)
             R_in = (R_prev * inv_D + fresh_frac * R0) if p > 1 else R0
             N_final, R_prev = m.euler_passage(N0, R_in, Theta, W, alpha, c, dt=DT)
             tot_bio = N_final.sum(dim=-1, keepdim=True) + 1e-12
@@ -178,11 +181,16 @@ for s in SEEDS:
     m.eval()
     with torch.no_grad():
         op, kl_osu, r_osu = evaluate_split(m, train_indices)
+        pr_full, _, _ = evaluate_split(m, list(range(12)))
+    all_seed_preds.append(pr_full)
     print(f"Seed {s:3d} | Open-loop OSU Loss={best_loss:.5f}, KL={kl_osu:.4f}, OSU r={r_osu:.4f}", flush=True)
     if best_loss < best_overall_loss:
         best_overall_loss = best_loss
         best_overall_seed = s
         best_overall_weights = best_weights
+
+ens_preds = np.mean(all_seed_preds, axis=0)
+ens_preds = ens_preds / (ens_preds.sum(axis=-1, keepdims=True) + 1e-12)
 
 model = UnifiedRumenByproductODE(N, K, max_crossfeed=C_W, dilution_factor=DILUTION_FACTOR).to(device)
 model.load_state_dict({k: v.to(device) for k, v in best_overall_weights.items()})
@@ -200,10 +208,25 @@ r0_np = R0_table.detach().cpu().numpy()
 b0_val = float(B0.item())
 c_val = float(c.item())
 
+def _ens_eval(idxs):
+    tr = floored_data[idxs, 1:, :].numpy()
+    pr = ens_preds[idxs]
+    r = float(pearsonr(tr.flatten(), pr.flatten())[0])
+    kl = float(np.mean(np.sum(tr * np.log((tr + 1e-6) / (pr + 1e-6)), axis=-1)))
+    bc = float(0.5 * np.mean(np.sum(np.abs(tr - pr), axis=-1)))
+    return pr, kl, r, bc
+
+_, kl_osu_e, r_osu_e, _ = _ens_eval(train_indices)
+_, kl_30b_e, r_30b_e, bc_30b_e = _ens_eval([1, 3, 5])
+_, kl_5b_e, r_5b_e, bc_5b_e = _ens_eval([0, 2, 4])
+_, kl_brrs_e, r_brrs_e, bc_brrs_e = _ens_eval([0, 1, 2, 3, 4, 5])
+
 print(f"\nWinning Seed: {best_overall_seed} (selected by min open-loop OSU loss = {best_overall_loss:.5f})")
 print(f"Learned B0 = {b0_val:.4f}, c = {c_val:.4f}")
-print(f"OSU All-6 r = {r_osu:.4f} (KL={kl_osu:.4f}) | BRRS 30b r = {r_30b:.4f} (KL={kl_30b:.4f}) | BRRS 5b r = {r_5b:.4f} | BRRS All-6 r = {r_brrs:.4f}")
-print(f"Methanomicrobium T6 [%]: OSU(+MeOH={op[2,-1,0]*100:.2f}%, +TMA={op[4,-1,0]*100:.2f}%) | BRRS(+MeOH={ap[2,-1,0]*100:.2f}%, +TMA={ap[4,-1,0]*100:.2f}%)")
+print(f"[Best Seed {best_overall_seed}] OSU r={r_osu:.4f} (KL={kl_osu:.4f}) | BRRS 30b r={r_30b:.4f} (KL={kl_30b:.4f}) | BRRS 5b r={r_5b:.4f} | BRRS All r={r_brrs:.4f} (KL={kl_brrs:.4f})")
+print(f"[5-Seed Ens ] OSU r={r_osu_e:.4f} (KL={kl_osu_e:.4f}) | BRRS 30b r={r_30b_e:.4f} (KL={kl_30b_e:.4f}, BC={bc_30b_e:.4f}) | BRRS 5b r={r_5b_e:.4f} (KL={kl_5b_e:.4f}, BC={bc_5b_e:.4f}) | BRRS All r={r_brrs_e:.4f} (KL={kl_brrs_e:.4f}, BC={bc_brrs_e:.4f})")
+print(f"Methanomicrobium T6 [%] BestSeed: OSU(+MeOH={op[2,-1,0]*100:.2f}%, +TMA={op[4,-1,0]*100:.2f}%) | BRRS(+MeOH={ap[2,-1,0]*100:.2f}%, +TMA={ap[4,-1,0]*100:.2f}%)")
+print(f"Methanomicrobium T6 [%] 5-SeedEns: OSU(+MeOH={ens_preds[8,-1,0]*100:.2f}%, +TMA={ens_preds[10,-1,0]*100:.2f}%) | BRRS(+MeOH={ens_preds[2,-1,0]*100:.2f}%, +TMA={ens_preds[4,-1,0]*100:.2f}%)")
 
 # Save frozen champion checkpoint
 ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'German_champion_model_params.pt')
@@ -215,9 +238,12 @@ torch.save({
     'B0': B0.detach().cpu(),
     'c': c.detach().cpu(),
     'dilution_factor': DILUTION_FACTOR,
+    'eps_seed': EPS_SEED,
     'c_w': C_W,
+    'l2_alpha': L2_ALPHA,
     'dt': DT,
     'best_seed': best_overall_seed,
+    'ensemble_preds': torch.tensor(ens_preds, dtype=torch.float32),
     'strains_81': strains_81,
 }, ckpt_path)
 print(f"Saved champion checkpoint to: {ckpt_path}")

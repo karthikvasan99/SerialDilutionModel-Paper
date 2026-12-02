@@ -47,15 +47,16 @@ N_train, N_time, S = train_tensor.shape
 N_test = test_tensor.shape[0]
 print(f"Dataset sizes: Train = {N_train} communities, Test = {N_test} communities (S={S} species).")
 
-K_WINNER = 7
-CW_WINNER = 0.40
-L2_ALPHA_WINNER = 0.01
+K_WINNER = 8
+CW_WINNER = 0.80
+L2_ALPHA_WINNER = 0.0
 DILUTION_FACTOR = 20.0
+DT = 0.01
 LR = 0.020
 EPOCHS = 600
 
 
-def rollout_with_params(model, N0, Theta, W, alpha, R0_fresh, c, dt=0.05):
+def rollout_with_params(model, N0, Theta, W, alpha, R0_fresh, c, dt=DT):
     """Explicit 24h 1:20 serial dilution rollout for custom/shuffled parameters."""
     inv_D = 1.0 / model.dilution_factor
     fresh_frac = (model.dilution_factor - 1.0) / model.dilution_factor
@@ -76,10 +77,10 @@ def rollout_with_params(model, N0, Theta, W, alpha, R0_fresh, c, dt=0.05):
     return torch.stack([N0, N_12, N_24, N_36, N_48, N_60], dim=1)
 
 
-def evaluate_tensor(model, data_tensor):
+def evaluate_tensor(model, data_tensor, dt=DT):
     model.eval()
     with torch.no_grad():
-        pred = model(data_tensor[:, 0, :]).cpu().numpy()
+        pred = model(data_tensor[:, 0, :], dt=dt).cpu().numpy()
         true = data_tensor.cpu().numpy()
 
         vt_flat = true[:, 1:, :].flatten()
@@ -157,7 +158,7 @@ for s in SEEDS:
     for ep in range(1, EPOCHS + 1):
         tf_ratio = max(0.0, 1.0 - ep / (EPOCHS * 0.75))
         opt.zero_grad()
-        N_pred = model(train_tensor[:, 0, :], tf_targets=train_tensor, tf_ratio=tf_ratio)
+        N_pred = model(train_tensor[:, 0, :], dt=DT, tf_targets=train_tensor, tf_ratio=tf_ratio)
         loss = compute_gkl_loss(N_pred, train_tensor, eps=1e-6)
         if L2_ALPHA_WINNER > 0.0:
             _, _, alpha_vec, _, _ = model.get_params()
@@ -281,7 +282,7 @@ print(f"Accuracy vs. Species Richness:   Pearson r = {r_richness:.4f} (p = {p_ri
 print(f"Accuracy vs. Mean Bray-Curtis:   Pearson r = {r_bc:.4f} (p = {p_bc:.4f})")
 print("=" * 80)
 
-features_csv = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Test_Community_Accuracy_Features_K7.csv')
+features_csv = os.path.join(PROJECT_ROOT, 'Data', f'Ophelia_Test_Community_Accuracy_Features_K{K_WINNER}.csv')
 pd.DataFrame({
     'Community': [f'Test_Comm_{i + 1}' for i in range(N_test)],
     'Trajectory_Pearson_r': comm_pearsons,
@@ -291,13 +292,14 @@ pd.DataFrame({
 }).to_csv(features_csv, index=False)
 print(f"Saved {features_csv}")
 
-save_path_pth = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K7.pth')
+save_path_pth = os.path.join(PROJECT_ROOT, 'Data', f'Ophelia_Physical_ODE_Winning_K{K_WINNER}.pth')
 torch.save({
     'model_state_dict': best_model_state,
     'num_species': 12,
     'K': K_WINNER,
     'c_w': CW_WINNER,
     'l2_alpha': L2_ALPHA_WINNER,
+    'dt': DT,
     'dilution_factor': DILUTION_FACTOR,
     'best_seed': best_seed,
     'epochs': EPOCHS,
@@ -319,7 +321,7 @@ torch.save({
 }, save_path_pth)
 print(f"Saved winning checkpoint to {save_path_pth}")
 
-save_path_multi = os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_DualTheta_MultiRun_10Seeds_K7.pt')
+save_path_multi = os.path.join(PROJECT_ROOT, 'Data', f'Ophelia_DualTheta_MultiRun_10Seeds_K{K_WINNER}.pt')
 torch.save({
     'seeds': SEEDS,
     'K': K_WINNER,

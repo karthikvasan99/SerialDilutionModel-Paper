@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 device = torch.device('cpu')
-DT = 0.05
+DT = 0.01
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
@@ -280,8 +280,8 @@ if __name__ == '__main__':
     ]
 
     print("\n" + "="*110, flush=True)
-    print("THOROUGH LOOCV SEARCH: LEARNABLE B0 (b0_init) & LEARNABLE log_c (dt=0.05, NO Theta/W L2)", flush=True)
-    print("Goal: Minimum LOOCV KL on No Carrier + Mucin Agar with unified Euler dt=0.05", flush=True)
+    print("THOROUGH LOOCV SEARCH: LEARNABLE B0 (b0_init) & LEARNABLE log_c (dt=0.01, NO Theta/W L2)", flush=True)
+    print("Goal: Minimum LOOCV KL on No Carrier + Mucin Agar with unified Euler dt=0.01", flush=True)
     print("="*110, flush=True)
     print(f"{'Idx':>3} | {'K':>2} | {'c_w':>4} | {'b0':>4} | {'reg_a':>8} | {'Params':>6} | {'LOOCV Comb KL':>14} | {'Std':>6} | {'Val NoCar':>10} | {'Val Mucin':>10}", flush=True)
     print("-"*110, flush=True)

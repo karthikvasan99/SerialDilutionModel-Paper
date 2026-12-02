@@ -83,7 +83,7 @@ class OpheliaByproductODE(nn.Module):
             R = R + dt * dR
         return torch.clamp(N, min=0.0), torch.clamp(R, min=0.0)
 
-    def forward(self, N0, dt=0.05, tf_targets=None, tf_ratio=0.0):
+    def forward(self, N0, dt=0.01, tf_targets=None, tf_ratio=0.0):
         """Roll out 60 h across explicit 24 h (1:20) serial dilution transfers."""
         Theta, W, alpha, R0_table, c = self.get_params()
         B = N0.size(0)
@@ -119,10 +119,10 @@ class OpheliaByproductODE(nn.Module):
         return torch.stack([N0, N_12, N_24, N_36, N_48, N_60], dim=1)
 
 
-def evaluate_fold(model, val_data):
+def evaluate_fold(model, val_data, dt=0.01):
     model.eval()
     with torch.no_grad():
-        val_pred = model(val_data[:, 0, :]).cpu().numpy()
+        val_pred = model(val_data[:, 0, :], dt=dt).cpu().numpy()
         val_true = val_data.cpu().numpy()
 
         vt_flat = val_true[:, 1:, :].flatten()
@@ -200,7 +200,7 @@ def run_single_config(args):
         for ep in range(1, epochs + 1):
             tf_ratio = max(0.0, 1.0 - ep / (epochs * 0.75))
             opt.zero_grad()
-            N_pred = model(fold_train[:, 0, :], tf_targets=fold_train, tf_ratio=tf_ratio)
+            N_pred = model(fold_train[:, 0, :], dt=0.01, tf_targets=fold_train, tf_ratio=tf_ratio)
             loss = compute_gkl_loss(N_pred, fold_train, eps=1e-6)
             if l2_alpha > 0.0:
                 _, _, alpha, _, _ = model.get_params()

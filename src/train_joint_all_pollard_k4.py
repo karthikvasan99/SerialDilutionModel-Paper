@@ -90,8 +90,8 @@ def main():
     inoc_norm = inoc.div(inoc.sum(axis=1), axis=0)
     p0 = torch.tensor(inoc_norm.mean(axis=0).values, dtype=torch.float32, device=device).unsqueeze(0).expand(3, -1)
 
-    # 2. Exact hyperparameters matching zero-shot LOOCV winner
-    K = 6
+    # 2. Exact hyperparameters matching zero-shot LOOCV winner (dt=0.01)
+    K = 5
     c_w = 0.50
     b0_val = 5.0
     reg_alpha = 0.0
@@ -234,7 +234,7 @@ def main():
     r0_base_np = R0_base.cpu().numpy()
     r0_mucin_np = R0_mucin.cpu().numpy()
 
-    ckpt_out = os.path.join(PROJECT_ROOT, 'Data', 'Joint_AllConditions_ModularCRM_K6.pt')
+    ckpt_out = os.path.join(PROJECT_ROOT, 'Data', f'Joint_AllConditions_ModularCRM_K{K}.pt')
     torch.save({
         'state_dict': {k: v.cpu() for k, v in model.state_dict().items()},
         'strains': strains,
@@ -251,7 +251,7 @@ def main():
         'B0_learned': float(B0_fin),
         'c_learned': float(c_fin),
         'reg_alpha': reg_alpha,
-        'dt': 0.05,
+        'dt': 0.01,
         'epochs': epochs,
         'lr': lr,
         'seed': seed,
@@ -276,10 +276,10 @@ def main():
         'Mean_Obs_MucinSupernatant': mucin_s_tensor.cpu().numpy().mean(axis=(0, 1)),
     })
 
-    theta_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_Theta_K6.csv')
+    theta_csv = os.path.join(PROJECT_ROOT, 'Data', f'Pollard_Joint_AllConditions_Theta_K{K}.csv')
     df_theta.to_csv(theta_csv, index=False)
 
-    fit_csv = os.path.join(PROJECT_ROOT, 'Data', 'Pollard_Joint_AllConditions_FitSummary_K6.csv')
+    fit_csv = os.path.join(PROJECT_ROOT, 'Data', f'Pollard_Joint_AllConditions_FitSummary_K{K}.csv')
     df_metrics.to_csv(fit_csv, index=False)
 
     print(f"\nR0_base (shared No Carrier & Plain Agar): {np.round(r0_base_np, 4)}")

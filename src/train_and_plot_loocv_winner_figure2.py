@@ -54,9 +54,9 @@ def compute_kl(t, p, eps=1e-12, clamp_min=1e-9):
 # Import ModularCRM from thorough_loocv_fixed_b0
 from thorough_loocv_fixed_b0 import ModularCRM
 
-def train_winner(K=6, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104)):
+def train_winner(K=5, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104)):
     print(
-        f"Training 5-seed LOOCV Winner ensemble (dt=0.05, no Theta/W L2, learnable B0 & log_c): "
+        f"Training 5-seed LOOCV Winner ensemble (dt=0.01, no Theta/W L2, learnable B0 & log_c): "
         f"K={K}, c_w={c_w}, b0_init={b0_val}, reg_alpha={reg_alpha}, seeds={list(seeds)}...",
         flush=True,
     )
@@ -125,14 +125,14 @@ def train_winner(K=6, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015,
         'state_dict': best_overall_weights,
         'K': K, 'c_w': c_w, 'b0_val': b0_val,
         'B0_learned': float(B0_fin), 'c_learned': float(c_fin),
-        'reg_alpha': reg_alpha, 'dt': 0.05,
+        'reg_alpha': reg_alpha, 'dt': 0.01,
         'seed': best_overall_seed, 'epochs': epochs
     }, ckpt_path)
     print(f"Saved winning model checkpoint to {ckpt_path}", flush=True)
     return model
 
 def main():
-    model = train_winner(K=6, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104))
+    model = train_winner(K=5, c_w=0.50, b0_val=5.0, reg_alpha=0.0, epochs=350, lr=0.015, seeds=(42, 101, 102, 103, 104))
     model.eval()
     
     with torch.no_grad():
@@ -243,7 +243,7 @@ def main():
     
     # Save global summary CSV
     df_summary = pd.DataFrame([
-        {'Model': 'LOOCV Winner (K=6, cw=0.50, b0_init=5.0, reg_alpha=0.0)', 'Sup_R2': r2_s, 'Sup_r': r_s, 'Sup_rho': rho_s, 'Sup_KL': kl_s,
+        {'Model': 'LOOCV Winner (K=5, cw=0.50, b0_init=5.0, reg_alpha=0.0, dt=0.01)', 'Sup_R2': r2_s, 'Sup_r': r_s, 'Sup_rho': rho_s, 'Sup_KL': kl_s,
          'Car_R2': r2_c, 'Car_r': r_c, 'Car_rho': rho_c, 'Car_KL': kl_c,
          'Comb_R2': r2_comb, 'Comb_r': r_comb, 'Comb_rho': rho_comb, 'Comb_KL': kl_comb},
         {'Model': 'Static Inoculum Null (p0)', 'Sup_R2': null_r2_s, 'Sup_r': null_r_s, 'Sup_rho': np.nan, 'Sup_KL': null_kl_s,
