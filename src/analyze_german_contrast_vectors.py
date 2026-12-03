@@ -47,22 +47,27 @@ shared_mask = (data_91[:6].sum(dim=(0, 1)) > 0) & (data_91[6:].sum(dim=(0, 1)) >
 strains_81 = [strains_91[i] for i in range(len(strains_91)) if shared_mask[i]]
 
 raw_81 = data_91[:, :, shared_mask].to(device)
-floored_data = raw_81 / raw_81.sum(dim=-1, keepdim=True)
+rel_81 = raw_81 / raw_81.sum(dim=-1, keepdim=True)
+osu_t1_mask = (rel_81[6:, 0, :] > 0).any(dim=0)
+strains_81 = [strains_81[i] for i in range(len(strains_81)) if osu_t1_mask[i]]
+raw_74 = raw_81[:, :, osu_t1_mask]
+floored_data = raw_74 / raw_74.sum(dim=-1, keepdim=True)
 
 N, K = len(strains_81), 3
 C_W = 0.80
 DILUTION_FACTOR = 500.0
 EPS_SEED = 1e-6
 DT = 0.01
-LR = 0.020
-L2_ALPHA = 0.01
+LR = 0.015
+L2_ALPHA = 0.0
+B0_INIT = 5.0
 EPOCHS = 350
 SEEDS = [42, 101, 102, 103, 104]
 cond_env_ids = torch.tensor([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5], dtype=torch.long, device=device)
 
 
 class UnifiedRumenByproductODE(nn.Module):
-    def __init__(self, N, K, max_crossfeed=0.20, dilution_factor=200.0):
+    def __init__(self, N, K, max_crossfeed=0.20, dilution_factor=200.0, b0_init=5.0):
         super().__init__()
         self.N, self.K = N, K
         self.max_crossfeed = max_crossfeed
@@ -71,7 +76,8 @@ class UnifiedRumenByproductODE(nn.Module):
         self.theta_raw = nn.Parameter(torch.randn(N, K) * 0.1)
         self.w_raw = nn.Parameter(torch.randn(K, K) * 0.1 - 2.0)
         self.alpha_raw = nn.Parameter(torch.randn(N) * 0.05 - 1.0)
-        self.b0_raw = nn.Parameter(torch.tensor(0.0))
+        b0_raw_v = float(np.log(np.expm1(max(b0_init - 0.1, 1e-4))))
+        self.b0_raw = nn.Parameter(torch.tensor(b0_raw_v))
         self.log_c = nn.Parameter(torch.tensor(0.0))
 
     def get_params(self):
@@ -142,7 +148,7 @@ all_seed_preds = []
 for s in SEEDS:
     torch.manual_seed(s)
     np.random.seed(s)
-    m = UnifiedRumenByproductODE(N, K, max_crossfeed=C_W, dilution_factor=DILUTION_FACTOR).to(device)
+    m = UnifiedRumenByproductODE(N, K, max_crossfeed=C_W, dilution_factor=DILUTION_FACTOR, b0_init=B0_INIT).to(device)
     opt = torch.optim.Adam(m.parameters(), lr=LR)
 
     best_loss = float('inf')
@@ -192,7 +198,7 @@ for s in SEEDS:
 ens_preds = np.mean(all_seed_preds, axis=0)
 ens_preds = ens_preds / (ens_preds.sum(axis=-1, keepdims=True) + 1e-12)
 
-model = UnifiedRumenByproductODE(N, K, max_crossfeed=C_W, dilution_factor=DILUTION_FACTOR).to(device)
+model = UnifiedRumenByproductODE(N, K, max_crossfeed=C_W, dilution_factor=DILUTION_FACTOR, b0_init=B0_INIT).to(device)
 model.load_state_dict({k: v.to(device) for k, v in best_overall_weights.items()})
 model.eval()
 
@@ -279,7 +285,7 @@ trade_r, trade_p = pearsonr(proj_meoh_5b, proj_tma_5b)
 print(f"\n5-bar Delta_MeOH = {np.round(delta_meoh_5b, 4)}, Delta_TMA = {np.round(delta_tma_5b, 4)}")
 print(f"5-bar Subspace Angle: {angle_5b:.2f} deg (cos={cos_5b:+.4f})")
 print(f"5-bar MeOH vs TMA Trade-off: r={trade_r:.4f} (p={trade_p:.2e})")
-print(f"Methanomicrobium sp.: H2:CO2={proj_h2co2_5b[0]:.4f} (rank {(proj_h2co2_5b > proj_h2co2_5b[0]).sum() + 1}/81), MeOH={proj_meoh_5b[0]:.4f}, TMA={proj_tma_5b[0]:.4f}")
+print(f"Methanomicrobium sp.: H2:CO2={proj_h2co2_5b[0]:.4f} (rank {(proj_h2co2_5b > proj_h2co2_5b[0]).sum() + 1}/{N}), MeOH={proj_meoh_5b[0]:.4f}, TMA={proj_tma_5b[0]:.4f}")
 
 # Save CSV with 5-bar columns expected by downstream Fig S2 script
 df_strains = pd.DataFrame({

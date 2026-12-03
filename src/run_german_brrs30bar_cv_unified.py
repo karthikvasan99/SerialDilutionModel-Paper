@@ -41,8 +41,11 @@ _peaks = _raw_traj.amax(dim=(0, 1))
 _data_91 = _raw_traj[:, :, _peaks >= 0.01]
 _shared_mask = (_data_91[:6].sum(dim=(0, 1)) > 0) & (_data_91[6:].sum(dim=(0, 1)) > 0)
 _raw_81 = _data_91[:, :, _shared_mask]
-FLOORED_DATA = (_raw_81 / _raw_81.sum(dim=-1, keepdim=True)).contiguous()
-NUM_SPECIES = int(_shared_mask.sum())
+_rel_81 = _raw_81 / _raw_81.sum(dim=-1, keepdim=True)
+_osu_t1_mask = (_rel_81[OSU_IDX, 0, :] > 0).any(dim=0)
+_raw_74 = _raw_81[:, :, _osu_t1_mask]
+FLOORED_DATA = (_raw_74 / _raw_74.sum(dim=-1, keepdim=True)).contiguous()
+NUM_SPECIES = int(_osu_t1_mask.sum())
 COND_ENV_IDS = torch.tensor([0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5], dtype=torch.long)
 
 
@@ -76,7 +79,7 @@ def evaluate_config_5seeds(args):
         th_r = nn.Parameter(torch.randn(NUM_SPECIES, K) * 0.1)
         w_r = nn.Parameter(torch.randn(K, K) * 0.1 - 2.0)
         al_r = nn.Parameter(torch.randn(NUM_SPECIES) * 0.05 - 1.0)
-        b0_r = nn.Parameter(torch.tensor(0.0))
+        b0_r = nn.Parameter(torch.tensor(float(np.log(np.expm1(5.0 - 0.1)))))
         lc = nn.Parameter(torch.tensor(0.0))
         params = [a, th_r, w_r, al_r, b0_r, lc]
         opt = torch.optim.Adam(params, lr=lr)
@@ -186,7 +189,7 @@ def main():
         for K in [2, 3, 4]
         for cw in [0.20, 0.40, 0.60, 0.80]
         for lr in [0.01, 0.015, 0.02]
-        for l2 in [0.01, 0.05, 0.15]
+        for l2 in [0.0, 0.01, 0.05]
     ]
     t0 = time.time()
     print(f"Unified German 30-bar Validation ({len(cfgs)} configs x 5 seeds, D={DILUTION_FACTOR:.0f})...", flush=True)

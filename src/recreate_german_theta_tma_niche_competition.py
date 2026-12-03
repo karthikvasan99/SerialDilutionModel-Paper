@@ -76,14 +76,17 @@ data_91 = raw_traj[:, :, mask_1pct]
 
 shared_mask = (data_91[:6].sum(dim=(0, 1)) > 0) & (data_91[6:].sum(dim=(0, 1)) > 0)
 raw_81 = data_91[:, :, shared_mask]
-rel_raw = raw_81 / raw_81.sum(dim=-1, keepdim=True)
+rel_81 = raw_81 / raw_81.sum(dim=-1, keepdim=True)
+osu_t1_mask = (rel_81[6:, 0, :] > 0).any(dim=0)
+raw_74 = raw_81[:, :, osu_t1_mask]
+rel_raw = raw_74 / raw_74.sum(dim=-1, keepdim=True)
 rel_pct = rel_raw.numpy() * 100
 
 floored_data = rel_raw
 floored_np = rel_raw.numpy()
 
 target_idx = 0   # Methanomicrobium sp.
-pyr_idx      = 63  # Pyramidobacter sp. C12-8
+pyr_idx      = [i for i, s in enumerate(strains_81) if 'Pyramidobacter sp. C12-8' in s][0]
 vicugnae_idx = [i for i, s in enumerate(strains_81) if 'vicugnae' in s][0]
 iso4_idx     = [i for i, s in enumerate(strains_81) if 'ISO4-H5' in s][0]
 
