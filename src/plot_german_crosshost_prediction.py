@@ -1,14 +1,16 @@
 """
-Generate Publication Figure 4 (Cross-host prediction on unseen Cow BRRS, Plata et al.)
-Self-contained implementation matching rumen_figX.02 style (176 mm x 112 mm, DejaVu Sans 7 pt, open spines):
+Generate Publication Figure 4 (Cross-host prediction and Methanomicrobium reversal, Plata et al.)
+Self-contained implementation matching advisor figure style (183 mm x 114 mm, DejaVu Sans 7 pt, open spines):
 (a) Bray-Curtis dissimilarity by passage (T2 -> T6) for 5-bar Cow BRRS supplements
     (H2:CO2, +methanol, +TMA): NICHE ensemble, first passage (no change), OSU culture,
     and 2.5-97.5% band across 300 per-species parameter shuffles (winning seed 42).
-(b) Predicted vs measured enrichment ratio log10(TMA / methanol) from T1 to T6 across
+(b) Cross-host reversal of Methanomicrobium sp. (T1 vs T6 across OSU +MeOH, OSU +TMA,
+    BRRS +MeOH, BRRS +TMA): Measured T1, Measured T6, NICHE fit (OSU), NICHE zero-shot (BRRS).
+(c) Longitudinal Methanomicrobium sp. (% of community) over passages 1-6 in BRRS methanol vs TMA:
+    measured (points) vs NICHE ensemble (lines).
+(d) Predicted vs measured enrichment ratio log10(TMA / methanol) from T1 to T6 across
     58 active organisms (pseudocount 1e-4), highlighting Methanomicrobium, with inset
     histogram of Pearson r across the 300 per-species parameter shuffles.
-(c) Methanomicrobium sp. (% of community) over passages 1-6 in BRRS methanol vs TMA:
-    measured (points) vs NICHE ensemble (lines).
 Saves to Paper/figures/German_CrossHost_Prediction.{png,pdf}.
 """
 
@@ -98,7 +100,7 @@ def main():
     measB = enrich(U[4, -1, mk_58], U[4, 0, mk_58], U[2, -1, mk_58], U[2, 0, mk_58])
     nicheB = enrich(E[4, -1, mk_58], U[4, 0, mk_58], E[2, -1, mk_58], U[2, 0, mk_58])
 
-    # 300 per-species shuffles (seed 0) for Panel a null bands and Panel b histogram
+    # 300 per-species shuffles (seed 0) for Panel a null bands and Panel d histogram
     dis = lambda a, b: 0.5 * np.abs(a - b).sum(-1)
     rng = np.random.default_rng(0)
     shuf_bc = {0: [], 2: [], 4: []}
@@ -123,21 +125,23 @@ def main():
         'ytick.major.width': 0.6,
         'xtick.major.size': 2.5,
         'ytick.major.size': 2.5,
+        'xtick.minor.size': 1.5,
+        'ytick.minor.size': 1.5,
         'axes.spines.top': False,
         'axes.spines.right': False,
         'pdf.fonttype': 42,
     })
 
     NICHE, HI, MEOH, TMA = '#2f7fb8', '#e67e22', '#7b5ea7', '#2a9d8f'
-    fig = plt.figure(figsize=(176 / 25.4, 112 / 25.4))
-    gs = fig.add_gridspec(2, 6, height_ratios=[1, 1.15], hspace=0.52, wspace=0.75,
-                          left=0.072, right=0.892, top=0.925, bottom=0.12)
+    fig = plt.figure(figsize=(183 / 25.4, 114 / 25.4))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1.0, 1.15], hspace=0.52, wspace=0.43,
+                          left=0.072, right=0.905, top=0.925, bottom=0.12)
 
     # ---- Panel a: Bray-Curtis dissimilarity by passage (5-bar BRRS)
     axa = []
     pas_2_6 = np.arange(2, 7)
     for k, (ci, ttl) in enumerate(((0, r'H$_2$:CO$_2$'), (2, r'H$_2$:CO$_2$ + methanol'), (4, r'H$_2$:CO$_2$ + TMA'))):
-        a_ = fig.add_subplot(gs[0, 2 * k : 2 * k + 2])
+        a_ = fig.add_subplot(gs[0, k])
         axa.append(a_)
         bc_niche = dis(E[ci], U[ci, 1:])
         bc_no = dis(np.repeat(U[ci, 0:1], 5, axis=0), U[ci, 1:])
@@ -163,63 +167,111 @@ def main():
     for txt, yy, col in (('shuffled', 0.85, '#9a9a9a'), ('OSU culture', 0.69, '#4d4d4d'), ('first passage', 0.53, '#9a9a9a'), ('NICHE', 0.41, NICHE)):
         a_last.text(6.45, yy, txt, color=col, fontsize=6, va='center', clip_on=False)
 
-    # ---- Panel b: Predicted vs measured enrichment ratio (log10 TMA / methanol)
-    bx = fig.add_subplot(gs[1, 0:3])
-    lim = (min(float(nicheB.min()), float(measB.min())) - 0.4, max(float(nicheB.max()), float(measB.max())) + 0.4)
-    bx.plot(lim, lim, ls=(0, (3, 2)), color='#9a9a9a', lw=0.7, zorder=1)
-    bx.axhline(0, color='#d0d0d0', lw=0.5, zorder=0)
-    bx.axvline(0, color='#d0d0d0', lw=0.5, zorder=0)
-    non_m = np.arange(len(nicheB)) != 0
-    bx.scatter(nicheB[non_m], measB[non_m], s=10, color=NICHE, alpha=0.85, edgecolor='white', linewidth=0.3, zorder=3)
-    bx.scatter(nicheB[0], measB[0], s=22, color=HI, edgecolor='white', linewidth=0.4, zorder=4)
-    bx.annotate(r'$\it{Methanomicrobium}$', (nicheB[0], measB[0]), xytext=(nicheB[0] + 0.35, measB[0] - 1.25),
-                ha='center', fontsize=6, color=HI,
-                arrowprops=dict(arrowstyle='-', color=HI, lw=0.5, shrinkA=0, shrinkB=2.5))
-    bx.set_xlim(lim)
-    bx.set_ylim(lim)
-    bx.set_aspect('equal')
-    rN = float(np.corrcoef(nicheB, measB)[0, 1])
-    rhoN = float(spearmanr(nicheB, measB)[0])
-    bx.text(0.04, 0.97, f'r = {rN:.2f}, ρ = {rhoN:.2f}', transform=bx.transAxes, va='top', fontsize=6, color=NICHE)
-    bx.set_xlabel('Predicted enrichment ratio\n(log$_{10}$ TMA / methanol)')
-    bx.set_ylabel('Measured enrichment ratio\n(log$_{10}$ TMA / methanol)')
-    print(f"Panel b (n={int(mk_58.sum())}): r={rN:.3f}, rho={rhoN:.3f}, M.sp=({nicheB[0]:.2f}, {measB[0]:.2f}), Shuf_r med={np.median(shuf_r):.3f}, p_emp={np.mean(shuf_r >= rN):.3f}")
+    # ---- Panel b: Cross-host Methanomicrobium reversal bar chart (OSU fit vs BRRS zero-shot)
+    bx = fig.add_subplot(gs[1, 0])
+    cases_b = ["OSU\n+MeOH", "OSU\n+TMA", "BRRS\n+MeOH", "BRRS\n+TMA"]
+    eval_idx = [8, 10, 2, 4]
+    obs_t1 = U[eval_idx, 0, 0] * 100.0
+    obs_t6 = U[eval_idx, -1, 0] * 100.0
+    pred_t6 = E[eval_idx, -1, 0] * 100.0
+    print("Panel b Methanomicrobium (%): T1=", np.round(obs_t1, 2), "ObsT6=", np.round(obs_t6, 2), "PredT6=", np.round(pred_t6, 2))
 
-    # Inset histogram via explicit figure coordinates (ensures exact PNG == PDF placement)
-    fig.canvas.draw()
-    bpos = bx.get_position()
-    ins = fig.add_axes([bpos.x0 + 0.56 * bpos.width, bpos.y0 + 0.11 * bpos.height, 0.38 * bpos.width, 0.25 * bpos.height])
-    ins.hist(shuf_r, bins=np.linspace(0.1, 0.7, 25), color='#cfcfcf', edgecolor='white', linewidth=0.3)
-    ins.axvline(rN, color=NICHE, lw=1.2)
-    ins.set_yticks([])
-    ins.spines['left'].set_visible(False)
-    ins.set_xticks([0.2, 0.4, 0.6])
-    ins.tick_params(labelsize=5.5, length=1.5)
-    ins.set_title('shuffled r', fontsize=5.5, pad=1, color='#7a7a7a')
-    ins.patch.set_alpha(0)
+    x_b = np.arange(len(cases_b)) * 1.15
+    bar_w = 0.27
+    y_floor = 0.1
+    h_t1 = np.maximum(obs_t1 - y_floor, 0.0)
+    h_obs = np.array([max(obs_t6[0] - y_floor, 0.0), max(obs_t6[1] - y_floor, 0.0), 0.0, max(obs_t6[3] - y_floor, 0.0)])
+    h_prd = np.maximum(pred_t6 - y_floor, 0.0)
+
+    bx.bar(x_b - bar_w, h_t1, width=bar_w, bottom=y_floor, color='#bdbdbd', edgecolor='white', lw=0.4, label='Measured $T_1$', zorder=3)
+    bx.bar(x_b, h_obs, width=bar_w, bottom=y_floor, color='#4d4d4d', edgecolor='white', lw=0.4, label='Measured $T_6$', zorder=3)
+    bx.bar(x_b[:2] + bar_w, h_prd[:2], width=bar_w, bottom=y_floor, color=NICHE, edgecolor='white', lw=0.4, label='NICHE fit ($T_6$)', zorder=3)
+    bx.bar(x_b[2:] + bar_w, h_prd[2:], width=bar_w, bottom=y_floor, color=HI, edgecolor='white', lw=0.4, label='NICHE zero-shot ($T_6$)', zorder=3)
+
+    for i in range(len(cases_b)):
+        vt1 = obs_t1[i]
+        bx.text(x_b[i] - bar_w, max(vt1, y_floor) * (1.42 if i == 0 else 1.18), f"{vt1:.0f}",
+                ha='center', va='bottom', fontsize=4.6, color='#6f6f6f')
+        if i == 2:
+            bx.text(x_b[i], 0.125, "0", ha='center', va='bottom', fontsize=4.6, color='#4d4d4d')
+        else:
+            vobs = obs_t6[i]
+            bx.text(x_b[i], max(vobs, y_floor) * (1.10 if i == 0 else 1.18), f"{vobs:.0f}",
+                    ha='center', va='bottom', fontsize=4.6, color='#4d4d4d')
+        vprd = pred_t6[i]
+        col = NICHE if i < 2 else '#b35f12'
+        bx.text(x_b[i] + bar_w, max(vprd, y_floor) * 1.18, f"{vprd:.0f}",
+                ha='center', va='bottom', fontsize=4.6, color=col)
+
+    bx.set_yscale('log')
+    bx.set_xlim(-0.55, x_b[-1] + 0.55)
+    bx.set_ylim(0.1, 650)
+    bx.set_yticks([0.1, 1, 10, 100])
+    bx.set_yticklabels(['0.1%', '1%', '10%', '100%'])
+    bx.set_xticks(x_b)
+    bx.set_xticklabels(cases_b, fontsize=6.2)
+    bx.set_ylabel(r'$\it{Methanomicrobium\ sp.}$ (%)')
+    bx.set_title('cross-host reversal', fontsize=6.5)
+    bx.legend(loc='upper center', bbox_to_anchor=(0.52, 1.02), ncol=2, fontsize=4.8, frameon=False,
+              handlelength=0.9, handletextpad=0.3, columnspacing=0.6, labelspacing=0.2)
 
     # ---- Panel c: Methanomicrobium over passages in BRRS methanol vs TMA
-    cx = fig.add_subplot(gs[1, 3:6])
+    cx = fig.add_subplot(gs[1, 1])
     pas = np.arange(1, 7)
     for ci, col, lab in ((2, MEOH, 'methanol'), (4, TMA, 'TMA')):
         meas = 100.0 * U[ci, :, 0]
         pred = np.r_[meas[0], 100.0 * E[ci, :, 0]]
         cx.plot(pas, pred, color=col, lw=1.4, zorder=3)
         cx.scatter(pas, meas, s=14, color=col, edgecolor='white', lw=0.4, zorder=4)
-        cx.text(6.15, pred[-1], lab, color=col, fontsize=6.5, va='center')
+        cx.text(6.15, pred[-1], lab, color=col, fontsize=6.0, va='center')
         print(f"Panel c [{lab}]: M.sp T1={meas[0]:.1f}%, obsT6={meas[-1]:.1f}%, predT6={pred[-1]:.1f}%")
     cx.plot([], [], color='#555555', lw=1.4, label='NICHE')
     cx.scatter([], [], s=14, color='#555555', label='measured')
-    cx.legend(frameon=False, fontsize=6, loc='upper left', handlelength=1.6)
-    cx.set_xlim(0.7, 6.9)
+    cx.legend(frameon=False, fontsize=5.8, loc='upper left', handlelength=1.4)
+    cx.set_xlim(0.7, 7.1)
     cx.set_ylim(0, 30)
     cx.set_xticks(pas)
     cx.set_xlabel('Passage')
     cx.set_ylabel(r'$\it{Methanomicrobium}$, % of community')
     cx.set_title('BRRS cultures', fontsize=6.5)
 
+    # ---- Panel d: Predicted vs measured enrichment ratio (log10 TMA / methanol)
+    dx = fig.add_subplot(gs[1, 2])
+    lim = (min(float(nicheB.min()), float(measB.min())) - 0.4, max(float(nicheB.max()), float(measB.max())) + 0.4)
+    dx.plot(lim, lim, ls=(0, (3, 2)), color='#9a9a9a', lw=0.7, zorder=1)
+    dx.axhline(0, color='#d0d0d0', lw=0.5, zorder=0)
+    dx.axvline(0, color='#d0d0d0', lw=0.5, zorder=0)
+    non_m = np.arange(len(nicheB)) != 0
+    dx.scatter(nicheB[non_m], measB[non_m], s=9, color=NICHE, alpha=0.85, edgecolor='white', linewidth=0.3, zorder=3)
+    dx.scatter(nicheB[0], measB[0], s=20, color=HI, edgecolor='white', linewidth=0.4, zorder=4)
+    dx.annotate(r'$\it{Methanomicrobium}$', (nicheB[0], measB[0]), xytext=(nicheB[0] - 0.3, measB[0] - 1.35),
+                ha='center', fontsize=5.5, color=HI,
+                arrowprops=dict(arrowstyle='-', color=HI, lw=0.5, shrinkA=0, shrinkB=2.5))
+    dx.set_xlim(lim)
+    dx.set_ylim(lim)
+    dx.set_aspect('equal')
+    rN = float(np.corrcoef(nicheB, measB)[0, 1])
+    rhoN = float(spearmanr(nicheB, measB)[0])
+    dx.text(0.04, 0.97, f'r = {rN:.2f}, ρ = {rhoN:.2f}', transform=dx.transAxes, va='top', fontsize=5.8, color=NICHE)
+    dx.set_xlabel('Predicted log$_{10}$(TMA / methanol)')
+    dx.set_ylabel('Measured log$_{10}$(TMA / methanol)')
+    print(f"Panel d (n={int(mk_58.sum())}): r={rN:.3f}, rho={rhoN:.3f}, M.sp=({nicheB[0]:.2f}, {measB[0]:.2f}), Shuf_r med={np.median(shuf_r):.3f}, p_emp={np.mean(shuf_r >= rN):.3f}")
+
+    # Inset histogram via explicit figure coordinates (PNG == PDF)
     fig.canvas.draw()
-    for lab, axx, dxl in (('a', axa[0], 0.055), ('b', bx, 0.0), ('c', cx, 0.062)):
+    dpos = dx.get_position()
+    ins = fig.add_axes([dpos.x0 + 0.56 * dpos.width, dpos.y0 + 0.11 * dpos.height, 0.38 * dpos.width, 0.25 * dpos.height])
+    ins.hist(shuf_r, bins=np.linspace(0.1, 0.7, 25), color='#cfcfcf', edgecolor='white', linewidth=0.3)
+    ins.axvline(rN, color=NICHE, lw=1.2)
+    ins.set_yticks([])
+    ins.spines['left'].set_visible(False)
+    ins.set_xticks([0.2, 0.4, 0.6])
+    ins.tick_params(labelsize=5.0, length=1.5)
+    ins.set_title('shuffled r', fontsize=5.2, pad=1, color='#7a7a7a')
+    ins.patch.set_alpha(0)
+
+    fig.canvas.draw()
+    for lab, axx, dxl in (('a', axa[0], 0.055), ('b', bx, 0.055), ('c', cx, 0.055), ('d', dx, 0.062)):
         bb = axx.get_position()
         xl = axa[0].get_position().x0 - 0.055 if lab == 'b' else bb.x0 - dxl
         fig.text(xl, bb.y1 + 0.03, lab, fontsize=8, fontweight='bold', color='#2b2b2b')
