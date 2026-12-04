@@ -40,12 +40,12 @@ bash reproduce_figures.sh
   ```bash
   python3 src/search_ophelia_heldout_kl.py
   ```
-  Outputs `Data/Ophelia_HeldOut_KL_5Fold_Search_Results.csv` (112 configs trained with Generalized KL, Dixit 2020 Eq. B1; selects $K=7, c_w=0.40, \lambda_\alpha=0.01, \text{lr}=0.020$ as the lowest-KL numerically stable configuration across 75% every-12h scheduled teacher forcing: Simplex KL $= 0.1482 \pm 0.0079$ nats, GKL $= 0.1100$, `0/10` Euler stress NaNs).
-- **Train Final $K=7$ Ensemble (Min Open-Loop GKL Seed Selection) & Invariance Tests:**
+  Outputs `Data/Ophelia_HeldOut_KL_5Fold_Search_Results.csv` (112 configs trained with Generalized KL, Dixit 2020 Eq. B1; selects $K=8, c_w=0.80, \lambda_\alpha=0.0, \text{lr}=0.020$ across 75% every-12h scheduled teacher forcing and Euler $\Delta t = 0.01$: Simplex KL $= 0.1378 \pm 0.0110$ nats, GKL $= 0.1126$, `0/10` Euler stress NaNs).
+- **Train Final $K=8$ Ensemble (Min Open-Loop GKL Seed Selection) & Invariance Tests:**
   ```bash
   python3 src/train_ophelia_winning_ensemble.py
   ```
-  Outputs `Data/Ophelia_Physical_ODE_Winning_K7.pth`, `Data/Ophelia_Test_Community_Accuracy_Features_K7.csv`, and `Data/Ophelia_DualTheta_MultiRun_10Seeds_K7.pt`.
+  Outputs `Data/Ophelia_Physical_ODE_Winning_K8.pth`, `Data/Ophelia_Test_Community_Accuracy_Features_K8.csv`, and `Data/Ophelia_DualTheta_MultiRun_10Seeds_K8.pt`.
 - **Plot Figure 2:**
   ```bash
   python3 src/plot_ophelia_three_panel_k4.py
@@ -80,8 +80,8 @@ bash reproduce_figures.sh
   Exports `Data/Joint_AllConditions_ModularCRM_K4.pt`, `Data/Pollard_Joint_AllConditions_Theta_K4.csv`, and `Data/Pollard_Joint_AllConditions_FitSummary_K4.csv`.
 
 ### 3. Livestock Rumen Cross-Host Interventions — Plata et al. (Figure 4, Fig. S1)
-- **Data:** `Data/German_processed_data.pt` ($12$ trajectories: 2 donors $\times$ 3 media $\times$ 2 pressures, quality-filtered to $S=81$ shared taxa; $D=200$ passaging from $T_1 \to T_6$).
-- **Train Cow OSU $K=3, c_w=0.20$ Ensemble & Export Checkpoints / 5-bar Contrast Projections:**
+- **Data:** `Data/German_processed_data.pt` ($12$ trajectories: 2 donors $\times$ 3 media $\times$ 2 pressures, quality-filtered to $S=74$ core taxa non-zero at $T_1$ in at least one Cow OSU trajectory; $D=500$ passaging with $\epsilon_{\text{seed}} = 10^{-6}$ from $T_1 \to T_6$).
+- **Train Cow OSU $K=3, c_w=0.80$ Ensemble & Export Checkpoints / 5-bar Contrast Projections:**
   ```bash
   python3 src/analyze_german_contrast_vectors.py
   ```
@@ -90,7 +90,7 @@ bash reproduce_figures.sh
   ```bash
   python3 src/run_german_brrs30bar_cv_unified.py
   ```
-  Outputs `Data/German_BRRS30bar_CV_Unified_D200.csv` (selects $K=3, c_w=0.20, \text{lr}=0.020, \lambda_\alpha=0.01$; KL $= 0.9466 \pm 0.0044$ nats).
+  Outputs `Data/German_BRRS30bar_CV_Unified_D500.csv` (selects $K=3, c_w=0.80, \text{lr}=0.015, \lambda_\alpha=0.0$; ensemble KL $= 0.7111$ nats, individual-seed mean $= 0.7969 \pm 0.0379$ nats).
 - **Plot Figure 4 and Supplementary Figure S1:**
   ```bash
   python3 src/recreate_german_theta_tma_niche_competition.py

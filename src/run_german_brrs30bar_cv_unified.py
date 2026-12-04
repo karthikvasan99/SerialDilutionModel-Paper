@@ -1,13 +1,13 @@
 """
 Hyperparameter Selection for the Livestock Rumen Benchmark (Plata et al.)
-Using the Unified Byproduct Cross-Feeding Consumer-Resource Neural ODE (diag(W) = 0) at D = 200.
+Using the Unified Byproduct Cross-Feeding Consumer-Resource Neural ODE (diag(W) = 0) at D = 500, eps_seed = 1e-6, dt = 0.01.
 
 Validation Protocol (Zero Cow BRRS 5-bar Test Leakage):
   - Train strictly on all 6 Cow OSU conditions (Basal H2:CO2, +MeOH, +TMA at 5 bar and 30 bar).
   - Use scheduled teacher forcing (beta_tf: 1.0 -> 0.0 over first 75% of 350 epochs), tracking
     best checkpoint weights strictly during open-loop training (beta_tf == 0.0).
   - Validate hyperparameters across K in [2, 3, 4], c_w in [0.20, 0.40, 0.60, 0.80],
-    lr in [0.01, 0.015, 0.02], l2_alpha in [0.01, 0.05, 0.15] (108 configs x 5 seeds)
+    lr in [0.01, 0.015, 0.02], l2_alpha in [0.0, 0.01, 0.05] (108 configs x 5 seeds)
     strictly by 5-seed mean held-out Cow BRRS 30 bar Simplex KL divergence.
   - Cow BRRS 5 bar conditions remain strictly untouched until final single-pass evaluation.
 """
@@ -25,7 +25,7 @@ from scipy.stats import pearsonr
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 DATA_PATH = os.path.join(PROJECT_ROOT, 'Data', 'German_processed_data.pt')
-OUT_CSV = os.path.join(PROJECT_ROOT, 'Data', 'German_BRRS30bar_CV_Unified_D200.csv')
+OUT_CSV = os.path.join(PROJECT_ROOT, 'Data', 'German_BRRS30bar_CV_Unified_D500.csv')
 
 DILUTION_FACTOR = 500.0
 EPS_SEED = 1e-6

@@ -3,7 +3,7 @@ Analyze Livestock Rumen Microbiome (Plata et al.) via the Unified Byproduct
 Cross-Feeding Consumer-Resource Neural ODE (diag(W) = 0, c_w = 0.80, D = 500, eps_seed = 1e-6, dt = 0.01).
 
 Trains strictly across the 6 Cow OSU conditions using CV-selected hyperparameters
-(K = 3, c_w = 0.80, lr = 0.020, l2_alpha = 0.01, eps_seed = 1e-6 on unfloored normalized targets,
+(K = 3, c_w = 0.80, lr = 0.015, l2_alpha = 0.0, b0_init = 5.0, eps_seed = 1e-6 on unfloored normalized targets,
 350 epochs with scheduled teacher forcing annealing beta_tf: 1.0 -> 0.0 over the first 75% of epochs).
 Evaluates 5 initializations [42, 101, 102, 103, 104], saving both the 5-seed ensemble predictions
 and the winning minimum-OSU-loss checkpoint (zero Cow BRRS exposure).

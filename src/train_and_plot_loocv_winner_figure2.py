@@ -3,7 +3,6 @@ import sys
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torchdiffeq import odeint
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -404,10 +403,9 @@ def main():
     
     plt.tight_layout()
     
-    # Save output figures
-    out_paper = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
-    
-    fig.savefig(out_paper, dpi=300, bbox_inches='tight')
+    # Save diagnostic 2x2 plot without overwriting publication Figure 3
+    out_diag = os.path.join(PROJECT_ROOT, 'Data', 'Figure2_Diagnostic_2x2.png')
+    fig.savefig(out_diag, dpi=300, bbox_inches='tight')
     plt.close()
     
 

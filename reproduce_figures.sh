@@ -11,7 +11,7 @@ echo "1. Reproducing Figure 1 (Neural ODE Architecture Schematic)..."
 echo "2. Reproducing Figure 2 (Venturelli et al., K=8)..."
 "$PYTHON_BIN" src/plot_ophelia_three_panel_k4.py
 
-echo "3. Reproducing Figure 3 (Jin et al., Zero-Shot Plain Agar K=5)..."
+echo "3. Reproducing Figure 3 (Jin et al., Zero-Shot Plain Agar K=4)..."
 "$PYTHON_BIN" src/plot_figure2_twopanel.py
 
 echo "4. Reproducing Figure 4 (Plata et al., Livestock Rumen K=3)..."

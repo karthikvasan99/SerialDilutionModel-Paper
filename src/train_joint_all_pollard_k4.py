@@ -12,9 +12,9 @@ Physical sharing structure:
   - Shared consumption affinities Theta, cross-feeding W, and self-limitation alpha across ALL conditions
 
 Exports:
-  - Data/Joint_AllConditions_ModularCRM_K6.pt
-  - Data/Pollard_Joint_AllConditions_Theta_K6.csv
-  - Data/Pollard_Joint_AllConditions_FitSummary_K6.csv
+  - Data/Joint_AllConditions_ModularCRM_K4.pt
+  - Data/Pollard_Joint_AllConditions_Theta_K4.csv
+  - Data/Pollard_Joint_AllConditions_FitSummary_K4.csv
 """
 
 import os

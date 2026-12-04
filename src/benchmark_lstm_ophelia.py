@@ -1,8 +1,8 @@
 """
 Reproduce the Baranwal et al. (2022) autoregressive LSTM baseline
 (Data/data_handling_LSTM_cell.ipynb) on the identical 102/73 Venturelli et al.
-split and compare against the frozen K=7 Physical Neural ODE with explicit
-24-hour 1:20 serial dilution transfers (Data/Ophelia_Physical_ODE_Winning_K7.pth).
+split and compare against the frozen K=8 Physical Neural ODE with explicit
+24-hour 1:20 serial dilution transfers (Data/Ophelia_Physical_ODE_Winning_K8.pth).
 
 Saves: Data/Ophelia_LSTM_Benchmark_Summary.csv
 """

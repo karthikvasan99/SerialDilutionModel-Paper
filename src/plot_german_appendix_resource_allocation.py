@@ -1,6 +1,7 @@
 """
-Standalone Appendix Figure: Resource Allocation Along Contrast Vectors
-Preserved from original Panel B of the 4-panel German competition figure.
+Generate Supplementary Figure S1: Resource Allocation Along 5-Bar Contrast Vectors
+Styled consistently with the main manuscript figures (115 mm x 78 mm, DejaVu Sans 7 pt, open spines).
+Saves Paper/figures/German_Appendix_Resource_Allocation_Contrast_Vectors.{png,pdf}.
 """
 
 import os
@@ -10,92 +11,98 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
-plt.rcParams['axes.edgecolor'] = '#444444'
-plt.rcParams['axes.linewidth'] = 1.0
-
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, 'Paper', 'figures')
-
 os.makedirs(PAPER_FIG_DIR, exist_ok=True)
 
-params = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'German_champion_model_params.pt'), weights_only=False)
-R0_table = params['R0_table'].numpy()
 
-# 5-bar conditions: Basal (0), MeOH (2), TMA (4)
-r_basal = R0_table[0]
-r_meoh  = R0_table[2]
-r_tma   = R0_table[4]
+def main():
+    params = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'German_champion_model_params.pt'), map_location='cpu', weights_only=False)
+    R0_table = params['R0_table'].numpy()
 
-delta_meoh = r_meoh - r_basal
-delta_tma  = r_tma - r_basal
+    r_basal = R0_table[0]
+    r_meoh = R0_table[2]
+    r_tma = R0_table[4]
 
-norm_meoh = np.linalg.norm(delta_meoh)
-norm_tma  = np.linalg.norm(delta_tma)
+    delta_meoh = r_meoh - r_basal
+    delta_tma = r_tma - r_basal
+    norm_meoh = np.linalg.norm(delta_meoh)
+    norm_tma = np.linalg.norm(delta_tma)
 
-u_syn  = r_basal / np.linalg.norm(r_basal)
-v_meoh = delta_meoh / norm_meoh
-v_tma  = delta_tma / norm_tma
+    u_syn = r_basal / np.linalg.norm(r_basal)
+    v_meoh = delta_meoh / norm_meoh
+    v_tma = delta_tma / norm_tma
 
-angle_meoh_tma = np.degrees(np.arccos(np.clip(np.dot(v_meoh, v_tma), -1, 1)))
-angle_syn_meoh = np.degrees(np.arccos(np.clip(np.dot(u_syn, v_meoh), -1, 1)))
-angle_syn_tma  = np.degrees(np.arccos(np.clip(np.dot(u_syn, v_tma), -1, 1)))
+    angle_meoh_tma = np.degrees(np.arccos(np.clip(np.dot(v_meoh, v_tma), -1, 1)))
+    angle_syn_meoh = np.degrees(np.arccos(np.clip(np.dot(u_syn, v_meoh), -1, 1)))
+    angle_syn_tma = np.degrees(np.arccos(np.clip(np.dot(u_syn, v_tma), -1, 1)))
 
-fig, ax = plt.subplots(figsize=(8.0, 5.8), dpi=300)
+    plt.rcParams.update({
+        'font.family': 'DejaVu Sans',
+        'font.size': 7,
+        'axes.linewidth': 0.6,
+        'xtick.major.width': 0.6,
+        'ytick.major.width': 0.6,
+        'xtick.major.size': 2.5,
+        'ytick.major.size': 2.5,
+        'axes.spines.top': False,
+        'axes.spines.right': False,
+        'pdf.fonttype': 42,
+    })
 
-conditions_5b = ['Basal Control', 'Methanol (+MeOH)', 'Trimethylamine (+TMA)']
-cond_indices = [0, 2, 4]
-x_bars = np.arange(len(conditions_5b))
-width = 0.24
+    fig, ax = plt.subplots(figsize=(115 / 25.4, 78 / 25.4))
 
-proj_r_syn  = [float(np.dot(R0_table[c], u_syn))  for c in cond_indices]
-proj_r_meoh = [float(np.dot(R0_table[c], v_meoh)) for c in cond_indices]
-proj_r_tma  = [float(np.dot(R0_table[c], v_tma))  for c in cond_indices]
+    conditions_5b = ['Basal H$_2$:CO$_2$', '+Methanol', '+TMA']
+    cond_indices = [0, 2, 4]
+    x_bars = np.arange(len(conditions_5b))
+    width = 0.24
 
-rects_r0 = ax.bar(x_bars - width, proj_r_syn,  width, label=r'Basal Energy Axis ($\mathbf{u}_{\mathrm{Syngas}}$)', color='#2b5c8f', edgecolor='black', lw=0.8, alpha=0.9)
-rects_r1 = ax.bar(x_bars,         proj_r_meoh, width, label=r'Methanol Contrast ($\mathbf{v}_{\mathrm{MeOH}}$)', color='#e05d44', edgecolor='black', lw=0.8, alpha=0.9)
-rects_r2 = ax.bar(x_bars + width, proj_r_tma,  width, label=r'TMA Contrast ($\mathbf{v}_{\mathrm{TMA}}$)', color='#2ea44f', edgecolor='black', lw=0.8, alpha=0.9)
+    proj_r_syn = [float(np.dot(R0_table[c], u_syn)) for c in cond_indices]
+    proj_r_meoh = [float(np.dot(R0_table[c], v_meoh)) for c in cond_indices]
+    proj_r_tma = [float(np.dot(R0_table[c], v_tma)) for c in cond_indices]
 
-ax.axhline(0, color='black', linewidth=0.8, linestyle='-', alpha=0.7)
+    ax.bar(x_bars - width, proj_r_syn, width, label=r'Basal axis ($\mathbf{u}_{\mathrm{Syngas}}$)', color='#2f7fb8', edgecolor='white', lw=0.4, zorder=3)
+    ax.bar(x_bars, proj_r_meoh, width, label=r'Methanol contrast ($\mathbf{v}_{\mathrm{MeOH}}$)', color='#e67e22', edgecolor='white', lw=0.4, zorder=3)
+    ax.bar(x_bars + width, proj_r_tma, width, label=r'TMA contrast ($\mathbf{v}_{\mathrm{TMA}}$)', color='#4d4d4d', edgecolor='white', lw=0.4, zorder=3)
 
-for i in range(len(conditions_5b)):
-    val_syn  = proj_r_syn[i]
-    val_meoh = proj_r_meoh[i]
-    val_tma  = proj_r_tma[i]
+    ax.axhline(0, color='#9a9a9a', lw=0.6, ls=(0, (3, 2)), zorder=1)
 
-    y_syn  = val_syn  + (0.16 if val_syn  >= 0 else -0.45)
-    y_meoh = val_meoh + (0.16 if val_meoh >= 0 else -0.45)
-    y_tma  = val_tma  + (0.16 if val_tma  >= 0 else -0.45)
+    for i in range(len(conditions_5b)):
+        for offset, val, col in (
+            (-width, proj_r_syn[i], '#2f7fb8'),
+            (0.0, proj_r_meoh[i], '#b35f12'),
+            (width, proj_r_tma[i], '#4d4d4d'),
+        ):
+            y_pos = val + (0.12 if val >= 0 else -0.25)
+            ax.text(x_bars[i] + offset, y_pos, f"{val:+.2f}", ha='center', va='bottom' if val >= 0 else 'top', fontsize=5.8, color=col)
 
-    ax.text(x_bars[i] - width, y_syn,  f"{val_syn:+.2f}",  ha='center', fontsize=9.0, fontweight='bold', color='#1f4770')
-    ax.text(x_bars[i],         y_meoh, f"{val_meoh:+.2f}", ha='center', fontsize=9.0, fontweight='bold', color='#b83b23')
-    ax.text(x_bars[i] + width, y_tma,  f"{val_tma:+.2f}",  ha='center', fontsize=9.0, fontweight='bold', color='#1e7e34')
+    ax.set_xticks(x_bars)
+    ax.set_xticklabels(conditions_5b, fontsize=7)
+    ax.set_ylabel(r'Initial resource projection ($\mathbf{R}_0^\top \mathbf{v}$)')
+    ax.legend(frameon=False, fontsize=6.0, loc='upper left', handlelength=1.2, handletextpad=0.4, labelspacing=0.25)
 
-ax.set_xticks(x_bars)
-ax.set_xticklabels(conditions_5b, fontsize=10.0, fontweight='bold')
-ax.set_ylabel(r'Resource Capacity along Contrast ($\mathbf{R}_0^\top \mathbf{v}$)', fontsize=11.0, fontweight='bold')
-ax.set_title(r'Appendix: Resource Allocation Along Contrast Vectors' + '\n' + r'(5-Bar Initial Capacity Projections)', fontsize=12.0, pad=12)
-ax.legend(frameon=True, facecolor='white', framealpha=0.92, fontsize=8.5, loc='upper left')
-ax.grid(axis='y', linestyle=':', alpha=0.5)
-all_vals = proj_r_syn + proj_r_meoh + proj_r_tma
-y_min_val = min(all_vals) - 1.1
-y_max_val = max(all_vals) + 3.5
-ax.set_ylim(y_min_val, y_max_val)
+    all_vals = proj_r_syn + proj_r_meoh + proj_r_tma
+    ax.set_ylim(min(0.0, min(all_vals) - 0.5), max(all_vals) + 2.2)
 
-ax.text(0.96, 0.96,
-        r"$\|\Delta \mathbf{R}_{\mathrm{MeOH}}^{(5\mathrm{b})}\|_2 = " + f"{norm_meoh:.3f}$\n" +
-        r"$\|\Delta \mathbf{R}_{\mathrm{TMA}}^{(5\mathrm{b})}\|_2 = " + f"{norm_tma:.3f}$\n" +
-        rf"Subspace Angle $\theta = {angle_meoh_tma:.1f}^\circ$" + "\n" +
-        rf"$\theta(\mathbf{{u}}_{{\mathrm{{Syngas}}}}, \mathbf{{v}}_{{\mathrm{{MeOH}}}}) = {angle_syn_meoh:.1f}^\circ$" + "\n" +
+    ax.text(
+        0.98, 0.97,
+        r"$\|\Delta \mathbf{R}_{\mathrm{MeOH}}^{(5\mathrm{b})}\|_2 = " + f"{norm_meoh:.3f}$\n"
+        r"$\|\Delta \mathbf{R}_{\mathrm{TMA}}^{(5\mathrm{b})}\|_2 = " + f"{norm_tma:.3f}$\n"
+        rf"$\theta(\mathbf{{v}}_{{\mathrm{{MeOH}}}}, \mathbf{{v}}_{{\mathrm{{TMA}}}}) = {angle_meoh_tma:.1f}^\circ$" + "\n"
+        rf"$\theta(\mathbf{{u}}_{{\mathrm{{Syngas}}}}, \mathbf{{v}}_{{\mathrm{{MeOH}}}}) = {angle_syn_meoh:.1f}^\circ$" + "\n"
         rf"$\theta(\mathbf{{u}}_{{\mathrm{{Syngas}}}}, \mathbf{{v}}_{{\mathrm{{TMA}}}}) = {angle_syn_tma:.1f}^\circ$",
-        transform=ax.transAxes, ha='right', va='top',
-        bbox=dict(boxstyle='round,pad=0.4', facecolor='#f8f9f9', edgecolor='#bdc3c7', lw=1.1),
-        fontsize=8.2, fontweight='bold')
+        transform=ax.transAxes, ha='right', va='top', fontsize=5.8, color='#2b2b2b',
+    )
 
-plt.tight_layout()
+    fig.tight_layout()
+    out_png = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
+    out_pdf = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.pdf')
+    fig.savefig(out_png, dpi=300)
+    fig.savefig(out_pdf)
+    plt.close(fig)
+    print(f"Saved {out_png} (angle MeOH-TMA = {angle_meoh_tma:.2f} deg)")
 
-out_paper = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
-fig.savefig(out_paper, dpi=300, bbox_inches='tight')
-plt.close(fig)
-print('Successfully saved appendix resource allocation figure to:', out_paper)
+
+if __name__ == '__main__':
+    main()
