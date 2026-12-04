@@ -114,7 +114,7 @@ def main():
 
     # (b) parity
     for P, Mv, col in ((ps, X['plain_s_tensor'], COLF), (pc, X['plain_c_tensor'], COLA)):
-        bx.scatter(Mv.ravel(), P.ravel(), s=3, color=col, alpha=0.55, edgecolor='none', rasterized=True)
+        bx.scatter(Mv.ravel(), P.ravel(), s=3, color=col, alpha=0.55, edgecolor='none')
     lo, hi = 1e-6, 1.0
     bx.plot([lo, hi], [lo, hi], ls=(0, (3, 2)), color='#9a9a9a', lw=0.7)
     bx.set_xscale('log')
@@ -178,7 +178,7 @@ def main():
     out_png = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.png')
     out_pdf = os.path.join(PAPER_FIG_DIR, 'Figure2_PlainAgar_ZeroShot_Transfer.pdf')
     fig.savefig(out_png, dpi=300)
-    fig.savefig(out_pdf)
+    fig.savefig(out_pdf, dpi=600)
     plt.close(fig)
     print(f"Saved {out_png}; r/rho plain {np.round(rs, 3)} contrast att {np.round(rA, 3)} free {np.round(rF, 3)}")
 

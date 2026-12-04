@@ -202,7 +202,7 @@ def main():
     out_png = os.path.join(PAPER_FIG_DIR, 'Figure1_Ophelia_ThreePanel_Publication.png')
     out_pdf = os.path.join(PAPER_FIG_DIR, 'Figure1_Ophelia_ThreePanel_Publication.pdf')
     fig.savefig(out_png, dpi=300)
-    fig.savefig(out_pdf)
+    fig.savefig(out_pdf, dpi=600)
     plt.close(fig)
     print(f"Saved {out_png} (points omitted below 1e-3: {n_out} of {int(present.sum()) * 5})")
 

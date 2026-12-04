@@ -14,13 +14,16 @@ echo "2. Reproducing Figure 2 (Venturelli et al., K=8)..."
 echo "3. Reproducing Figure 3 (Jin et al., Zero-Shot Plain Agar K=4)..."
 "$PYTHON_BIN" src/plot_figure2_twopanel.py
 
-echo "4. Reproducing Figure 4 (Plata et al., Livestock Rumen K=3)..."
-"$PYTHON_BIN" src/recreate_german_theta_tma_niche_competition.py
+echo "4. Reproducing Figure 4 (Plata et al., Cross-Host Zero-Shot Prediction K=3)..."
+"$PYTHON_BIN" src/plot_german_crosshost_prediction.py
 
-echo "5. Reproducing Supplementary Figure S1..."
+echo "5. Reproducing Figure 5 (Plata et al., Contrast-Defined Competitor Mechanism K=3)..."
+"$PYTHON_BIN" src/plot_german_competitor_mechanism.py
+
+echo "6. Reproducing Supplementary Figure S1..."
 "$PYTHON_BIN" src/plot_german_appendix_resource_allocation.py
 
-echo "6. Compiling Paper PDF..."
+echo "7. Compiling Paper PDF..."
 (cd Paper && ./compile.sh)
 
 echo "Done! All manuscript figures and Paper/main.pdf built successfully."

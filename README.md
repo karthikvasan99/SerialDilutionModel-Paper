@@ -26,7 +26,7 @@ All commands below assume execution from the repository root (`python3 src/...`)
 
 ## Quick Verification (Reproduce All Paper Figures & PDF)
 
-To regenerate the empirical figures (**Figs. 2–4**), Supplementary Figure **S1**, and compile `Paper/main.pdf` (including **Fig. 1**, model schematic) from the included frozen checkpoints (~15–30 seconds):
+To regenerate the empirical figures (**Figs. 2–5**), Supplementary Figure **S1**, and compile `Paper/main.pdf` (including **Fig. 1**, model schematic) from the included frozen checkpoints (~20–40 seconds):
 
 ```bash
 bash reproduce_figures.sh
@@ -79,7 +79,7 @@ bash reproduce_figures.sh
   ```
   Exports `Data/Joint_AllConditions_ModularCRM_K4.pt`, `Data/Pollard_Joint_AllConditions_Theta_K4.csv`, and `Data/Pollard_Joint_AllConditions_FitSummary_K4.csv`.
 
-### 3. Livestock Rumen Cross-Host Interventions — Plata et al. (Figure 4, Fig. S1)
+### 3. Livestock Rumen Cross-Host Interventions — Plata et al. (Figures 4–5, Fig. S1)
 - **Data:** `Data/German_processed_data.pt` ($12$ trajectories: 2 donors $\times$ 3 media $\times$ 2 pressures, quality-filtered to $S=74$ core taxa non-zero at $T_1$ in at least one Cow OSU trajectory; $D=500$ passaging with $\epsilon_{\text{seed}} = 10^{-6}$ from $T_1 \to T_6$).
 - **Train Cow OSU $K=3, c_w=0.80$ Ensemble & Export Checkpoints / 5-bar Contrast Projections:**
   ```bash
@@ -91,9 +91,10 @@ bash reproduce_figures.sh
   python3 src/run_german_brrs30bar_cv_unified.py
   ```
   Outputs `Data/German_BRRS30bar_CV_Unified_D500.csv` (selects $K=3, c_w=0.80, \text{lr}=0.015, \lambda_\alpha=0.0$; ensemble KL $= 0.7111$ nats, individual-seed mean $= 0.7969 \pm 0.0379$ nats).
-- **Plot Figure 4 and Supplementary Figure S1:**
+- **Plot Figures 4–5 and Supplementary Figure S1:**
   ```bash
-  python3 src/recreate_german_theta_tma_niche_competition.py
+  python3 src/plot_german_crosshost_prediction.py
+  python3 src/plot_german_competitor_mechanism.py
   python3 src/plot_german_appendix_resource_allocation.py
   ```
 

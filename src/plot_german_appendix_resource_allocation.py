@@ -99,7 +99,7 @@ def main():
     out_png = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.png')
     out_pdf = os.path.join(PAPER_FIG_DIR, 'German_Appendix_Resource_Allocation_Contrast_Vectors.pdf')
     fig.savefig(out_png, dpi=300)
-    fig.savefig(out_pdf)
+    fig.savefig(out_pdf, dpi=600)
     plt.close(fig)
     print(f"Saved {out_png} (angle MeOH-TMA = {angle_meoh_tma:.2f} deg)")
 
