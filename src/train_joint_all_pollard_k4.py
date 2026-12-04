@@ -2,12 +2,12 @@
 Train the physical two-patch ModularCRM model jointly across ALL conditions
 in Jin et al. (Pollard) dataset (No Carrier, Plain Agar, and Mucin Agar) using the
 exact LOOCV-selected hyperparameter configuration:
-  - K = 6, c_w = 0.50, learnable B0 (init = 5.0) & log_c (init = 0.0), reg_alpha = 0.0 (no Theta/W L2)
-  - dt = 0.05, lr = 0.015, epochs = 350, 5 seeds ([42, 101..104], min open-loop loss), tf_decay = 0.75
+  - K = 4, c_w = 0.85, learnable B0 (init = 2.0) & log_c (init = 0.0), reg_alpha = 2e-5 (no Theta/W L2)
+  - dt = 0.01, lr = 0.015, epochs = 350, 5 seeds ([42, 101..104], min open-loop loss), tf_decay = 0.75
 
 Physical sharing structure:
   - Identical basal resource vector R0_base across No Carrier and Plain Agar
-  - Shared mucin resource vector R0_mucin for Mucin Agar
+  - Additive mucin resource vector R0_mucin = R0_base + delta_mucin for Mucin Agar
   - Shared strain-specific attachment/shedding rates (k_attach, k_detach) between Plain Agar and Mucin Agar
   - Shared consumption affinities Theta, cross-feeding W, and self-limitation alpha across ALL conditions
 
@@ -91,10 +91,10 @@ def main():
     p0 = torch.tensor(inoc_norm.mean(axis=0).values, dtype=torch.float32, device=device).unsqueeze(0).expand(3, -1)
 
     # 2. Exact hyperparameters matching zero-shot LOOCV winner (dt=0.01)
-    K = 5
-    c_w = 0.50
-    b0_val = 5.0
-    reg_alpha = 0.0
+    K = 4
+    c_w = 0.85
+    b0_val = 2.0
+    reg_alpha = 2e-5
     epochs = 350
     lr = 0.015
     seeds = (42, 101, 102, 103, 104)

@@ -65,20 +65,19 @@ bash reproduce_figures.sh
 - **3-Fold Leave-One-Vessel-Out CV (No Carrier + Mucin Agar):**
   ```bash
   python3 src/thorough_loocv_fixed_b0.py
-  python3 src/resolve_edges_fixed_b0.py
   ```
-  Selects $K=6, c_w=0.50, b_{0,\text{init}}=5.0, \lambda_\alpha=0.0$ (unified Euler $\Delta t=0.05$, learnable $B_0$ & $\log c$, $1:15{,}000$ No-Carrier dilution, $20\%$ bead-only carrier transfer into fresh medium with no $\mathbf{\Theta}$ or $W$ penalty; validation KL $= 0.1589 \pm 0.0084$ nats; `Data/Edge_Resolution_StrainSpecific_FixedB0.csv`).
+  Enforces additive mucin capacity ($R_0^{\text{mucin}} = R_0^{\text{base}} + \text{softplus}(a_\delta)$) and selects $K=4, c_w=0.85, b_{0,\text{init}}=2.0, \lambda_\alpha=2\times 10^{-5}$ (unified Euler $\Delta t=0.01$, learnable $B_0$ & $\log c$, $1:15{,}000$ No-Carrier dilution, $20\%$ bead-only carrier transfer into fresh medium with no $\mathbf{\Theta}$ or $W$ penalty; validation KL $= 0.1591 \pm 0.0064$ nats; `Data/LOOCV_StrainSpecific_FixedB0_Search.csv`).
 - **Train Frozen Zero-Shot Model (5-Seed Min-Loss Ensemble) & Evaluate Unseen Plain Agar:**
   ```bash
   python3 src/train_and_plot_loocv_winner_figure2.py
   python3 src/plot_figure2_twopanel.py
   ```
-  Produces `Data/Winning_LOOCV_ModularCRM_K6.pt`, summary CSVs, and `Paper/figures/Figure2_PlainAgar_ZeroShot_Transfer.png`.
+  Produces `Data/Winning_LOOCV_ModularCRM_K4.pt`, summary CSVs, and `Paper/figures/Figure2_PlainAgar_ZeroShot_Transfer.png`.
 - **Train Joint All-Condition Model (for Strain Trait $\mathbf{\Theta}$ Genome Mapping):**
   ```bash
   python3 src/train_joint_all_pollard_k4.py
   ```
-  Exports `Data/Joint_AllConditions_ModularCRM_K6.pt`, `Data/Pollard_Joint_AllConditions_Theta_K6.csv`, and `Data/Pollard_Joint_AllConditions_FitSummary_K6.csv`.
+  Exports `Data/Joint_AllConditions_ModularCRM_K4.pt`, `Data/Pollard_Joint_AllConditions_Theta_K4.csv`, and `Data/Pollard_Joint_AllConditions_FitSummary_K4.csv`.
 
 ### 3. Livestock Rumen Cross-Host Interventions — Plata et al. (Figure 4, Fig. S1)
 - **Data:** `Data/German_processed_data.pt` ($12$ trajectories: 2 donors $\times$ 3 media $\times$ 2 pressures, quality-filtered to $S=81$ shared taxa; $D=200$ passaging from $T_1 \to T_6$).

@@ -1,6 +1,6 @@
 """
-Generate Publication Figure 3 (1-row 3-panel) for Pollard (Jin et al.) Dataset
-Uses strictly zero-shot 3-fold LOOCV Winner (Winning_LOOCV_ModularCRM_K6.pt; K=6, c_w=0.50, b0_init=5.0, reg_alpha=0.0)
+Generate Publication Figure 2 (1-row 3-panel) for Pollard (Jin et al.) Dataset
+Uses strictly zero-shot 3-fold LOOCV Winner (Winning_LOOCV_ModularCRM_K4.pt; K=4, c_w=0.85, b0_init=2.0, reg_alpha=2e-5, additive mucin)
 Panel a: Experimental carrier metacommunity protocol schematic (passaging + exchange/sequencing)
 Panel b: Zero-shot parity plotted in Log10 Scale, reporting linear-scale Pearson r
 Panel c: Passage-by-passage predictive fidelity (P1 to P6) in linear Pearson r with Inoculum Null
@@ -48,10 +48,10 @@ from thorough_loocv_fixed_b0 import ModularCRM
 from pollard_metacommunity_schematic_mockup import draw_combined_schematic
 
 # Load 100% zero-shot LOOCV winner checkpoint
-ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K5.pt')
+ckpt_path = os.path.join(PROJECT_ROOT, 'Data', 'Winning_LOOCV_ModularCRM_K4.pt')
 ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
 model = ModularCRM(
-    N=50, K=ckpt['K'], c_w=ckpt['c_w'], b0_val=ckpt.get('b0_val', 5.00)
+    N=50, K=ckpt['K'], c_w=ckpt['c_w'], b0_val=ckpt.get('b0_val', 2.00)
 ).to(device)
 model.load_state_dict(ckpt['state_dict'])
 model.eval()

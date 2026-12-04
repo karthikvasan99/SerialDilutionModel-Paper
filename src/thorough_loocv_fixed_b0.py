@@ -53,7 +53,7 @@ class ModularCRM(nn.Module):
         self.k_detach_raw = nn.Parameter(torch.randn(N) * 0.1 - 1.0)
         
         self.a_base = nn.Parameter(torch.randn(K) * 0.5 + 2.0)
-        self.a_mucin = nn.Parameter(torch.randn(K) * 0.5 + 2.0)
+        self.a_delta = nn.Parameter(torch.randn(K) * 0.2 - 0.5)
 
     def get_scales(self):
         B0 = F.softplus(self.b0_raw) + 0.1
@@ -66,7 +66,7 @@ class ModularCRM(nn.Module):
         k_attach = F.softplus(self.k_attach_raw)
         k_detach = F.softplus(self.k_detach_raw)
         R0_base = F.softplus(self.a_base)
-        R0_mucin = F.softplus(self.a_mucin)
+        R0_mucin = R0_base + F.softplus(self.a_delta)
         W_sp = F.softplus(self.w_raw) * (1.0 - torch.eye(self.K, device=device))
         scale = torch.clamp(self.c_w / torch.clamp(W_sp.sum(dim=-1, keepdim=True), min=1e-6), max=1.0)
         W = W_sp * scale
@@ -163,82 +163,84 @@ class ModularCRM(nn.Module):
 
 ModularCRM_FixedB0 = ModularCRM  # backwards-compatible alias
 
-def evaluate_loocv(config, epochs=200, lr=0.015):
+def evaluate_loocv_fold(args):
+    cfg_idx, config, val_vessel, epochs, lr = args
     torch.set_num_threads(1)
     K = config['K']
     c_w = config['c_w']
     b0_val = config['b0_val']
     reg_alpha = config['reg_alpha']
 
+    train_vessels = [v for v in range(3) if v != val_vessel]
+    p0_train = p0[train_vessels]
+    p0_val = p0[val_vessel:val_vessel+1]
+    no_train = no_c_tensor[train_vessels]
+    no_val = no_c_tensor[val_vessel:val_vessel+1]
+    mu_c_train = mucin_c_tensor[train_vessels]
+    mu_s_train = mucin_s_tensor[train_vessels]
+    mu_c_val = mucin_c_tensor[val_vessel:val_vessel+1]
+    mu_s_val = mucin_s_tensor[val_vessel:val_vessel+1]
+
+    torch.manual_seed(42 + val_vessel)
+    np.random.seed(42 + val_vessel)
+    model = ModularCRM(N=50, K=K, c_w=c_w, b0_val=b0_val).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+
+    best_loss = float('inf')
+    best_weights = {k: v.cpu().clone() for k, v in model.state_dict().items()}
+
+    for epoch in range(1, epochs + 1):
+        model.train()
+        optimizer.zero_grad()
+        tf_ratio = max(0.0, 1.0 - (epoch / (epochs * 0.75)))
+
+        p_no = model.forward_no_carrier(p0_train, tf_target=no_train, tf_ratio=tf_ratio)
+        ratio_no = torch.clamp(no_train, min=1e-12) / torch.clamp(p_no, min=1e-9)
+        loss = torch.sum(torch.where(no_train > 0, no_train * torch.log(ratio_no), torch.zeros_like(no_train)), dim=-1).mean()
+
+        p_mu_c, p_mu_s = model.forward_carrier(p0_train, is_mucin=True, tf_targets=(mu_c_train, mu_s_train), tf_ratio=tf_ratio)
+        ratio_mu_c = torch.clamp(mu_c_train, min=1e-12) / torch.clamp(p_mu_c, min=1e-9)
+        ratio_mu_s = torch.clamp(mu_s_train, min=1e-12) / torch.clamp(p_mu_s, min=1e-9)
+        loss += torch.sum(torch.where(mu_c_train > 0, mu_c_train * torch.log(ratio_mu_c), torch.zeros_like(mu_c_train)), dim=-1).mean() + \
+                torch.sum(torch.where(mu_s_train > 0, mu_s_train * torch.log(ratio_mu_s), torch.zeros_like(mu_s_train)), dim=-1).mean()
+
+        _, _, alpha, _, _, _, _ = model.get_params()
+        if reg_alpha > 0.0:
+            loss += reg_alpha * torch.sum(alpha ** 2)
+        if not torch.isfinite(loss):
+            break
+        if tf_ratio == 0.0 and loss.item() < best_loss:
+            best_loss = loss.item()
+            best_weights = {k: v.cpu().clone() for k, v in model.state_dict().items()}
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+        optimizer.step()
+
+    model.load_state_dict({k: v.to(device) for k, v in best_weights.items()})
+    model.eval()
+    with torch.no_grad():
+        pred_no_val = model.forward_no_carrier(p0_val, tf_ratio=0.0)
+        pred_mu_c_val, pred_mu_s_val = model.forward_carrier(p0_val, is_mucin=True, tf_ratio=0.0)
+        kl_no = compute_kl(no_val, pred_no_val)
+        kl_mu = 0.5 * (compute_kl(mu_c_val, pred_mu_c_val) + compute_kl(mu_s_val, pred_mu_s_val))
+
+    return cfg_idx, val_vessel, 0.5 * (kl_no + kl_mu), kl_no, kl_mu
+
+
+def evaluate_loocv(config, epochs=250, lr=0.015):
     val_kls, val_kls_no, val_kls_mu = [], [], []
-
     for val_vessel in range(3):
-        train_vessels = [v for v in range(3) if v != val_vessel]
-
-        p0_train = p0[train_vessels]
-        p0_val = p0[val_vessel:val_vessel+1]
-
-        no_train = no_c_tensor[train_vessels]
-        no_val = no_c_tensor[val_vessel:val_vessel+1]
-
-        mu_c_train = mucin_c_tensor[train_vessels]
-        mu_s_train = mucin_s_tensor[train_vessels]
-        mu_c_val = mucin_c_tensor[val_vessel:val_vessel+1]
-        mu_s_val = mucin_s_tensor[val_vessel:val_vessel+1]
-
-        torch.manual_seed(42 + val_vessel)
-        np.random.seed(42 + val_vessel)
-        model = ModularCRM(N=50, K=K, c_w=c_w, b0_val=b0_val).to(device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-
-        best_loss = float('inf')
-        best_weights = {k: v.cpu().clone() for k, v in model.state_dict().items()}
-
-        for epoch in range(1, epochs + 1):
-            model.train()
-            optimizer.zero_grad()
-            tf_ratio = max(0.0, 1.0 - (epoch / (epochs * 0.75)))
-
-            p_no = model.forward_no_carrier(p0_train, tf_target=no_train, tf_ratio=tf_ratio)
-            ratio_no = torch.clamp(no_train, min=1e-12) / torch.clamp(p_no, min=1e-9)
-            loss = torch.sum(torch.where(no_train > 0, no_train * torch.log(ratio_no), torch.zeros_like(no_train)), dim=-1).mean()
-
-            p_mu_c, p_mu_s = model.forward_carrier(p0_train, is_mucin=True, tf_targets=(mu_c_train, mu_s_train), tf_ratio=tf_ratio)
-            ratio_mu_c = torch.clamp(mu_c_train, min=1e-12) / torch.clamp(p_mu_c, min=1e-9)
-            ratio_mu_s = torch.clamp(mu_s_train, min=1e-12) / torch.clamp(p_mu_s, min=1e-9)
-            loss += torch.sum(torch.where(mu_c_train > 0, mu_c_train * torch.log(ratio_mu_c), torch.zeros_like(mu_c_train)), dim=-1).mean() + \
-                    torch.sum(torch.where(mu_s_train > 0, mu_s_train * torch.log(ratio_mu_s), torch.zeros_like(mu_s_train)), dim=-1).mean()
-
-            _, _, alpha, _, _, _, _ = model.get_params()
-            if reg_alpha > 0.0:
-                loss += reg_alpha * torch.sum(alpha ** 2)
-            if not torch.isfinite(loss):
-                break
-            if tf_ratio == 0.0 and loss.item() < best_loss:
-                best_loss = loss.item()
-                best_weights = {k: v.cpu().clone() for k, v in model.state_dict().items()}
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
-            optimizer.step()
-
-        model.load_state_dict({k: v.to(device) for k, v in best_weights.items()})
-        model.eval()
-        with torch.no_grad():
-            pred_no_val = model.forward_no_carrier(p0_val, tf_ratio=0.0)
-            pred_mu_c_val, pred_mu_s_val = model.forward_carrier(p0_val, is_mucin=True, tf_ratio=0.0)
-
-            kl_no = compute_kl(no_val, pred_no_val)
-            kl_mu = 0.5 * (compute_kl(mu_c_val, pred_mu_c_val) + compute_kl(mu_s_val, pred_mu_s_val))
-            val_kls.append(0.5 * (kl_no + kl_mu))
-            val_kls_no.append(kl_no)
-            val_kls_mu.append(kl_mu)
-
+        _, _, kl_comb, kl_no, kl_mu = evaluate_loocv_fold((0, config, val_vessel, epochs, lr))
+        val_kls.append(kl_comb)
+        val_kls_no.append(kl_no)
+        val_kls_mu.append(kl_mu)
+    K = config['K']
     return {
         'K': K,
-        'c_w': c_w,
-        'b0_val': b0_val,
-        'reg_alpha': reg_alpha,
-        'params': 50*K + K*K + 50 + 50 + 50 + 2*K + 1,
+        'c_w': config['c_w'],
+        'b0_val': config['b0_val'],
+        'reg_alpha': config['reg_alpha'],
+        'params': 50*K + K*K + 50 + 50 + 50 + 2*K + 2,
         'mean_val_kl': float(np.mean(val_kls)),
         'std_val_kl': float(np.std(val_kls)),
         'val_kl_no': float(np.mean(val_kls_no)),
@@ -247,36 +249,34 @@ def evaluate_loocv(config, epochs=200, lr=0.015):
 
 if __name__ == '__main__':
     grid = [
-        # --- Axis 1: Model Order K Sweep (b0_init=10.0, c_w=0.50, reg_alpha=0.0002) ---
-        {'K': 2, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 3, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 5, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 6, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0002},
+        # --- Axis 1: Model Order K Sweep (b0_init=5.0, c_w=0.50, reg_alpha=0.0) ---
+        {'K': 3, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 4, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 6, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 7, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0000},
 
-        # --- Axis 2: Learnable Inoculum Biomass Init b0_init Sweep on K=3 and K=4 ---
-        {'K': 3, 'c_w': 0.50, 'b0_val': 2.0, 'reg_alpha': 0.0002},
-        {'K': 3, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0002},
-        {'K': 3, 'c_w': 0.50, 'b0_val': 20.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 2.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 5.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 20.0, 'reg_alpha': 0.0002},
+        # --- Axis 2: Cross-Feeding Budget c_w Sweep on K=4 and K=5 (b0_init=5.0) ---
+        {'K': 4, 'c_w': 0.25, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 4, 'c_w': 0.75, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.25, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.75, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.85, 'b0_val': 5.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.90, 'b0_val': 5.0, 'reg_alpha': 0.0000},
 
-        # --- Axis 3: Coupling Budget c_w Sweep on K=3 and K=4 (b0_init=10.0) ---
-        {'K': 3, 'c_w': 0.35, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 3, 'c_w': 0.65, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 3, 'c_w': 0.75, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.35, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.65, 'b0_val': 10.0, 'reg_alpha': 0.0002},
-        {'K': 4, 'c_w': 0.75, 'b0_val': 10.0, 'reg_alpha': 0.0002},
+        # --- Axis 3: Inoculum Biomass Init b0_init Sweep on K=4 and K=5 ---
+        {'K': 4, 'c_w': 0.75, 'b0_val': 2.0,  'reg_alpha': 0.0000},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 2.0,  'reg_alpha': 0.0000},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 10.0, 'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.50, 'b0_val': 2.0,  'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.85, 'b0_val': 2.0,  'reg_alpha': 0.0000},
+        {'K': 5, 'c_w': 0.50, 'b0_val': 15.0, 'reg_alpha': 0.0000},
 
         # --- Axis 4: Self-Inhibition Regularization reg_alpha Sweep (sum over alpha^2) ---
-        {'K': 3, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0000},
-        {'K': 3, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.00002},
-        {'K': 3, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0010},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0000},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.00002},
-        {'K': 4, 'c_w': 0.50, 'b0_val': 10.0, 'reg_alpha': 0.0010},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 2.0, 'reg_alpha': 0.00002},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 2.0, 'reg_alpha': 0.00020},
+        {'K': 4, 'c_w': 0.85, 'b0_val': 2.0, 'reg_alpha': 0.00100},
     ]
 
     print("\n" + "="*110, flush=True)
@@ -287,8 +287,24 @@ if __name__ == '__main__':
     print("-"*110, flush=True)
 
     csv_path = os.path.join(PROJECT_ROOT, 'Data', 'LOOCV_StrainSpecific_FixedB0_Search.csv')
-    with ProcessPoolExecutor(max_workers=min(len(grid), os.cpu_count() or 4)) as ex:
-        results = list(ex.map(evaluate_loocv, grid))
+    fold_jobs = [(i, cfg, v, 250, 0.015) for i, cfg in enumerate(grid) for v in range(3)]
+    with ProcessPoolExecutor(max_workers=min(len(fold_jobs), os.cpu_count() or 4, 18)) as ex:
+        fold_out = list(ex.map(evaluate_loocv_fold, fold_jobs))
+    results = []
+    for i, cfg in enumerate(grid):
+        f_i = [x for x in fold_out if x[0] == i]
+        K = cfg['K']
+        results.append({
+            'K': K,
+            'c_w': cfg['c_w'],
+            'b0_val': cfg['b0_val'],
+            'reg_alpha': cfg['reg_alpha'],
+            'params': 50*K + K*K + 50 + 50 + 50 + 2*K + 2,
+            'mean_val_kl': float(np.mean([x[2] for x in f_i])),
+            'std_val_kl': float(np.std([x[2] for x in f_i])),
+            'val_kl_no': float(np.mean([x[3] for x in f_i])),
+            'val_kl_mu': float(np.mean([x[4] for x in f_i])),
+        })
     for idx, res in enumerate(results, 1):
         print(f"{idx:3d} | {res['K']:2d} | {res['c_w']:4.2f} | {res['b0_val']:4.1f} | {res['reg_alpha']:8.5f} | {res['params']:6d} | {res['mean_val_kl']:14.4f} | {res['std_val_kl']:6.4f} | {res['val_kl_no']:10.4f} | {res['val_kl_mu']:10.4f}", flush=True)
     df_res = pd.DataFrame(results)
