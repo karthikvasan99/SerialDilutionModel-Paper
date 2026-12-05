@@ -1,14 +1,16 @@
 """
 Generate Publication Figure 5 (Contrast-defined Competitor Exclusion Mechanism, Plata et al.)
 Self-contained implementation matching rumen_figY.05 style (176 mm x 114 mm, DejaVu Sans 7 pt, open spines),
-updated so the Methanol-favored competitor group is defined coordinate-free via normalized affinity projections
-onto the 5-bar chemical contrast unit vectors: P @ (v_MeOH - v_TMA) > 0 (excluding Methanomicrobium, i != 0),
-which holds consistently across all 8/8 converged training seeds:
-(a) Normalized consumption profiles projected onto v_MeOH vs v_TMA, shading the competitor region (n = 19 taxa)
+updated so the Methanol-favored competitor group is defined basis-invariantly via normalized affinity profiles
+projected onto the unnormalized 5-bar chemical contrast vectors (dR_MeOH, dR_TMA):
+    p_tilde_i . (dR_MeOH - dR_TMA) > 0, i != 0  (n = 23 organisms),
+capturing all primary empirical suppressors and surviving complement, dilution, random-subset, and shuffled nulls:
+(a) Normalized consumption profiles projected onto dR_MeOH vs dR_TMA, shading the competitor region (n = 23 taxa)
     and plotting Methanomicrobium and normalized medium supply profiles (H2:CO2, methanol, TMA).
 (b) First-passage shares (% of community at passage 1) of Methanomicrobium vs competitors across all 4 cultures.
 (c) Competitor-group share over passages 1-6 in BRRS methanol vs TMA: measured vs NICHE ensemble.
-(d) Counterfactual in OSU methanol culture: measured, NICHE baseline, and NICHE with BRRS competitors introduced.
+(d) Counterfactual in OSU methanol culture: measured, NICHE baseline, BRRS non-competitors (~g) control,
+    and NICHE with BRRS competitors introduced.
 Saves to Paper/figures/German_Competitor_Mechanism.{png,pdf}.
 """
 
@@ -96,14 +98,13 @@ def main():
     P = Tn / Tn.sum(axis=1, keepdims=True)
     dm = R0_np[2] - R0_np[0]
     dtv = R0_np[4] - R0_np[0]
-    vm = dm / np.linalg.norm(dm)
-    vt = dtv / np.linalg.norm(dtv)
-    pm, pt = P @ vm, P @ vt
+    pm, pt = P @ dm, P @ dtv
 
-    # Coordinate-free contrast definition of Methanol-favored competitors (excluding M.sp)
+    # Basis-invariant contrast-vector competitor definition (excluding M.sp)
     g = ((pm - pt) > 0.0) & (np.arange(len(Tn)) != 0)
+    non_g = (~g) & (np.arange(len(Tn)) != 0)
     r_norm, p_norm = pearsonr(pm, pt)
-    print(f"Normalized contrast space: n_comp={int(g.sum())}, r(p_MeOH, p_TMA)={float(r_norm):.3f} (p={float(p_norm):.2e})")
+    print(f"Unnormalized contrast space: n_comp={int(g.sum())}, r(p_MeOH, p_TMA)={float(r_norm):.3f} (p={float(p_norm):.2e})")
 
     plt.rcParams.update({
         'font.family': 'DejaVu Sans',
@@ -121,46 +122,43 @@ def main():
     NICHE, HI, MEOH, TMA, GREY, GRP = '#2f7fb8', '#e67e22', '#7b5ea7', '#2a9d8f', '#bdbdbd', '#c9b8e0'
     fig = plt.figure(figsize=(176 / 25.4, 114 / 25.4))
     gs = fig.add_gridspec(2, 6, height_ratios=[1.05, 1.0], hspace=0.46, wspace=0.90,
-                          left=0.075, right=0.985, top=0.92, bottom=0.10)
+                          left=0.078, right=0.985, top=0.92, bottom=0.10)
 
-    # ---- Panel a: Normalized consumption profiles & supplies on MeOH vs TMA contrast axes
+    # ---- Panel a: Normalized consumption profiles & supplies on contrast vector axes (dR_MeOH, dR_TMA)
     ax = fig.add_subplot(gs[0, 0:3])
-    xlim = (-0.66, 0.56)
-    ylim = (-0.12, 0.72)
-    tri_pts = np.array([[xlim[0], xlim[0]], [xlim[1], xlim[0]], [xlim[1], min(xlim[1], ylim[1])], [ylim[1], ylim[1]]])
-    # Exact polygon for region x > y inside [xlim] x [ylim]
-    poly_pts = np.array([[-0.12, -0.12], [0.56, -0.12], [0.56, 0.56]])
+    xlim = (-0.98, 0.80)
+    ylim = (-0.14, 0.85)
+    poly_pts = np.array([[-0.14, -0.14], [0.80, -0.14], [0.80, 0.80]])
     ax.add_patch(Polygon(poly_pts, closed=True, fc=GRP, ec='none', alpha=0.35, zorder=0))
-    ax.plot([-0.12, 0.56], [-0.12, 0.56], ls=(0, (3, 2)), color='#9a9a9a', lw=0.7, zorder=1)
+    ax.plot([-0.14, 0.80], [-0.14, 0.80], ls=(0, (3, 2)), color='#9a9a9a', lw=0.7, zorder=1)
     ax.axhline(0, color='#e0e0e0', lw=0.5, zorder=0)
     ax.axvline(0, color='#e0e0e0', lw=0.5, zorder=0)
 
-    other = (~g) & (np.arange(len(Tn)) != 0)
-    ax.scatter(pm[other], pt[other], s=9, color=GREY, edgecolor='white', lw=0.3, zorder=2)
+    ax.scatter(pm[non_g], pt[non_g], s=9, color=GREY, edgecolor='white', lw=0.3, zorder=2)
     ax.scatter(pm[g], pt[g], s=10, color=MEOH, alpha=0.85, edgecolor='white', lw=0.3, zorder=3)
     ax.scatter(pm[0], pt[0], s=24, color=HI, edgecolor='white', lw=0.4, zorder=5)
-    ax.annotate(r'$\it{Methanomicrobium}$', (pm[0], pt[0]), xytext=(pm[0] - 0.34, pt[0] - 0.02),
+    ax.annotate(r'$\it{Methanomicrobium}$', (pm[0], pt[0]), xytext=(pm[0] - 0.50, pt[0] - 0.02),
                 fontsize=6, color=HI, ha='center', va='center',
                 arrowprops=dict(arrowstyle='-', color=HI, lw=0.5, shrinkA=0, shrinkB=2.5))
 
     supplies = (
-        (r'H$_2$:CO$_2$', R0_np[0], '#555555', (-0.04, -0.02), 'right'),
+        (r'H$_2$:CO$_2$', R0_np[0], '#555555', (-0.05, -0.02), 'right'),
         ('methanol', R0_np[2], MEOH, (0.00, -0.055), 'center'),
-        ('TMA', R0_np[4], TMA, (-0.04, 0.01), 'right'),
+        ('TMA', R0_np[4], TMA, (-0.05, 0.015), 'right'),
     )
     for lbl, rvec, col, (dx_s, dy_s), ha_s in supplies:
         rn = rvec / rvec.sum()
-        sx, sy = float(rn @ vm), float(rn @ vt)
+        sx, sy = float(rn @ dm), float(rn @ dtv)
         ax.scatter(sx, sy, marker='*', s=55, color=col, edgecolor='white', lw=0.4, zorder=6)
         ax.text(sx + dx_s, sy + dy_s, lbl, fontsize=6, color=col, va='center', ha=ha_s)
         print(f"Supply [{lbl}]: ({sx:+.3f}, {sy:+.3f})")
 
-    ax.text(0.54, -0.045, f'competitors\n({int(g.sum())} organisms)', fontsize=5.8, color=MEOH, ha='right', va='center')
+    ax.text(0.76, -0.055, f'competitors\n({int(g.sum())} organisms)', fontsize=5.8, color=MEOH, ha='right', va='center')
     ax.text(0.03, 0.96, f'r = {float(r_norm):.2f} (p = {float(p_norm):.1e})', transform=ax.transAxes, fontsize=5.8, color='#4d4d4d', va='top')
     ax.set_xlim(xlim)
     ax.set_ylim(ylim)
-    ax.set_xlabel(r'Normalized MeOH projection ($\tilde{\mathbf{p}}_i \cdot \mathbf{v}_{\mathrm{MeOH}}$)')
-    ax.set_ylabel(r'Normalized TMA projection ($\tilde{\mathbf{p}}_i \cdot \mathbf{v}_{\mathrm{TMA}}$)')
+    ax.set_xlabel(r'Normalized MeOH contrast ($\tilde{\mathbf{p}}_i \cdot \Delta \mathbf{R}_{\mathrm{MeOH}}$)')
+    ax.set_ylabel(r'Normalized TMA contrast ($\tilde{\mathbf{p}}_i \cdot \Delta \mathbf{R}_{\mathrm{TMA}}$)')
     ax.set_title('normalized traits and supplies', fontsize=6.5)
 
     # ---- Panel b: First-passage shares of Methanomicrobium vs contrast competitors
@@ -179,7 +177,7 @@ def main():
     bxa.axvline(1.5, color='#d0d0d0', lw=0.6)
     bxa.set_xticks(xs)
     bxa.set_xticklabels([c[0] for c in cults])
-    bxa.set_ylim(0, 65)
+    bxa.set_ylim(0, 68)
     bxa.set_ylabel('% of community at passage 1')
     bxa.legend(frameon=False, fontsize=6, loc='upper center', bbox_to_anchor=(0.5, 1.02), ncol=2, handlelength=1.2)
     bxa.set_title('starting communities', fontsize=6.5)
@@ -198,31 +196,39 @@ def main():
     cx.scatter([], [], s=14, color='#555555', label='measured')
     cx.legend(frameon=False, fontsize=6, loc='upper left', handlelength=1.6)
     cx.set_xlim(0.7, 6.9)
-    cx.set_ylim(0, 82)
+    cx.set_ylim(0, 95)
     cx.set_xticks(pas)
     cx.set_xlabel('Passage')
     cx.set_ylabel('Competitors, % of community')
     cx.set_title('BRRS cultures', fontsize=6.5)
 
-    # ---- Panel d: Counterfactual in OSU methanol culture
+    # ---- Panel d: Counterfactual in OSU methanol culture (competitors vs non-competitors complement)
     dx = fig.add_subplot(gs[1, 3:6])
     o_vec = U_t[8, 0].double()
     b_vec = U_t[2, 0].double()
     g_t = torch.as_tensor(g)
+    ng_t = torch.as_tensor(non_g)
+
     add_vec = o_vec.clone()
     add_vec[g_t] = b_vec[g_t]
     add_vec = (add_vec / add_vec.sum()).to(Th_t.dtype)
 
+    add_non = o_vec.clone()
+    add_non[ng_t] = b_vec[ng_t]
+    add_non = (add_non / add_non.sum()).to(Th_t.dtype)
+
     base_tr = np.r_[float(o_vec[0]), roll_trajectory(o_vec.to(Th_t.dtype), R0_t[2:3], Th_t, W_t, al_t, B0_t, c_t, D, eps_seed, dt)[:, 0]] * 100.0
+    non_tr = np.r_[float(add_non[0]), roll_trajectory(add_non, R0_t[2:3], Th_t, W_t, al_t, B0_t, c_t, D, eps_seed, dt)[:, 0]] * 100.0
     add_tr = np.r_[float(add_vec[0]), roll_trajectory(add_vec, R0_t[2:3], Th_t, W_t, al_t, B0_t, c_t, D, eps_seed, dt)[:, 0]] * 100.0
-    print(f"Panel d OSU MeOH: base P1={base_tr[0]:.1f}% -> P6={base_tr[-1]:.1f}% | +BRRS comp P1={add_tr[0]:.1f}% -> P6={add_tr[-1]:.1f}%")
+    print(f"Panel d OSU MeOH: base P6={base_tr[-1]:.1f}% | +non-comp P6={non_tr[-1]:.1f}% | +BRRS comp (P1={add_tr[0]:.1f}%) P6={add_tr[-1]:.1f}%")
 
     dx.scatter(pas, 100.0 * U[8, :, 0], s=14, color='#555555', edgecolor='white', lw=0.4, zorder=4, label='measured')
     dx.plot(pas, base_tr, color=NICHE, lw=1.4, label='NICHE')
+    dx.plot(pas, non_tr, color='#8c8c8c', lw=1.1, ls=(0, (1.2, 1.2)), label='NICHE, BRRS non-competitors')
     dx.plot(pas, add_tr, color=NICHE, lw=1.4, ls=(0, (3, 2)), label='NICHE, BRRS competitors introduced')
-    dx.legend(frameon=False, fontsize=5.8, loc='upper right', handlelength=2.2)
+    dx.legend(frameon=False, fontsize=5.4, loc='upper right', handlelength=2.2)
     dx.set_xlim(0.7, 6.3)
-    dx.set_ylim(0, 70)
+    dx.set_ylim(0, 72)
     dx.set_xticks(pas)
     dx.set_xlabel('Passage')
     dx.set_ylabel(r'$\it{Methanomicrobium}$, % of community')
@@ -231,7 +237,7 @@ def main():
     fig.canvas.draw()
     for lab, axx in (('a', ax), ('b', bxa), ('c', cx), ('d', dx)):
         bb = axx.get_position()
-        xl = cx.get_position().x0 - 0.06 if lab == 'a' else bb.x0 - {'b': 0.06, 'c': 0.06, 'd': 0.072}[lab]
+        xl = cx.get_position().x0 - 0.062 if lab == 'a' else bb.x0 - {'b': 0.06, 'c': 0.062, 'd': 0.072}[lab]
         fig.text(xl, bb.y1 + 0.035, lab, fontsize=8, fontweight='bold', color='#2b2b2b')
 
     out_png = os.path.join(PAPER_FIG_DIR, 'German_Competitor_Mechanism.png')
