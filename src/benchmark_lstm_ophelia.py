@@ -1,8 +1,8 @@
 """
 Reproduce the Baranwal et al. (2022) autoregressive LSTM baseline
 (Data/data_handling_LSTM_cell.ipynb) on the identical 102/73 Venturelli et al.
-split and compare against the frozen K=8 Physical Neural ODE with explicit
-24-hour 1:20 serial dilution transfers (Data/Ophelia_Physical_ODE_Winning_K8.pth).
+split and compare against the selected K=8 Physical Neural ODE with explicit
+24-hour 1:20 serial dilution transfers (Data/Ophelia_DualTheta_MultiRun_20Seeds_K8.pt, best seed 116).
 
 Saves: Data/Ophelia_LSTM_Benchmark_Summary.csv
 """
@@ -89,12 +89,15 @@ def compute_metrics(name, true_od, pred_od, train_od_ref, n_params):
 
     inoc_mask = np.broadcast_to((true_od[:, 0, :] > 0)[:, None, :], vt.shape)
     r_inoc, _ = pearsonr(vt[inoc_mask], vp[inoc_mask])
+    r2_inoc = 1.0 - np.sum((vt[inoc_mask] - vp[inoc_mask]) ** 2) / np.sum((vt[inoc_mask] - np.mean(vt[inoc_mask])) ** 2)
     un_mask = ~inoc_mask
 
     rel_t = vt / (vt.sum(axis=-1, keepdims=True) + 1e-8)
     rel_p = vp / (vp.sum(axis=-1, keepdims=True) + 1e-8)
     r_rel, _ = pearsonr(rel_t.flatten(), rel_p.flatten())
     r2_rel = 1.0 - np.sum((rel_t.flatten() - rel_p.flatten()) ** 2) / np.sum((rel_t.flatten() - np.mean(rel_t.flatten())) ** 2)
+    r_rel_inoc, _ = pearsonr(rel_t[inoc_mask], rel_p[inoc_mask])
+    r2_rel_inoc = 1.0 - np.sum((rel_t[inoc_mask] - rel_p[inoc_mask]) ** 2) / np.sum((rel_t[inoc_mask] - np.mean(rel_t[inoc_mask])) ** 2)
     q_safe = np.clip(rel_p, 1e-6, 1.0)
     kl_mat = np.where(rel_t > 1e-8, rel_t * np.log(np.clip(rel_t, 1e-8, 1.0) / q_safe), 0.0)
     mean_kl = float(np.mean(np.sum(kl_mat, axis=-1)))
@@ -122,10 +125,13 @@ def compute_metrics(name, true_od, pred_od, train_od_ref, n_params):
         'OD_Pearson_r_All12': float(r_all12),
         'OD_Pearson_r_Inoc': float(r_inoc),
         'OD_R2_All12': float(r2_all12),
+        'OD_R2_Inoc': float(r2_inoc),
         'OD_MSE': float(mse_abs),
         'OD_MAE': float(mae_abs),
         'Rel_Pearson_r': float(r_rel),
         'Rel_R2': float(r2_rel),
+        'Rel_Pearson_r_Inoc': float(r_rel_inoc),
+        'Rel_R2_Inoc': float(r2_rel_inoc),
         'Simplex_KL_nats': mean_kl,
         'Mean_Traj_r': float(np.mean(comm_r)),
         'Median_Traj_r': float(np.median(comm_r)),
@@ -193,23 +199,19 @@ def main():
 
     print(f"LSTM training complete in {timeit.default_timer() - start:.1f}s ({n_params_lstm:,} params)", flush=True)
 
-    # Load frozen Neural ODE (explicit 24h 1:20 dilution, dt=0.01)
-    ckpt = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_Physical_ODE_Winning_K8.pth'), map_location='cpu', weights_only=False)
+    # Load locked Neural ODE best seed (K=8, best open-loop training GKL seed, c_w=0.80, explicit 24h 1:20 dilution, dt=0.01)
+    ckpt = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_DualTheta_MultiRun_20Seeds_K8.pt'), map_location='cpu', weights_only=False)
     ode_model = OpheliaByproductODE(
         K=ckpt['K'],
         max_crossfeed=ckpt['c_w'],
         dilution_factor=ckpt.get('dilution_factor', 20.0),
     )
-    ode_model.load_state_dict(ckpt['model_state_dict'])
-    ode_model.eval()
     n_params_ode = sum(p.numel() for p in ode_model.parameters())
-
-    with torch.no_grad():
-        val_tensor = torch.tensor(test_data_raw, dtype=torch.float32)
-        ode_test_od = ode_model(val_tensor[:, 0, :], dt=ckpt.get('dt', 0.01)).numpy()
+    best_seed = ckpt['best_seed']
+    ode_test_od = ckpt['seed_test_preds'][best_seed].numpy()
 
     rows = [
-        compute_metrics(f"Physical Neural ODE (K={ckpt['K']})", test_data_raw, ode_test_od, train_data_raw, n_params_ode),
+        compute_metrics(f"Physical Neural ODE (K={ckpt['K']}, seed {best_seed})", test_data_raw, ode_test_od, train_data_raw, n_params_ode),
         compute_metrics('LSTM (Baranwal et al. 2022)', test_data_raw, lstm_test_od, train_data_raw, n_params_lstm),
     ]
     df_out = pd.DataFrame(rows)

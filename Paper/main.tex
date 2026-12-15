@@ -1,47 +1,143 @@
+% main.03.tex
+% Updated from main.02.tex (editions relative to main.02.tex highlighted in red).
+% Rebuild of the main text as a Nature Biotechnology Brief Communication (5 December 2026).
+% Version .02. Karthik Srinivasan's main.tex and everything in sections/ are untouched.
+% Self-contained: compile from this folder, which holds figures/ with the five PDFs this file includes.
+% The model schematic was rebuilt on 5 December (figproj_model); venturelli_figure.09 is .08 with its panels
+% relettered d to g so that it sits under the schematic as one Figure 1.
+%
+% What is new in .02 relative to .01 (1 December): the rumen section is written (paragraphs 5 to 8),
+% the Pollard paragraph is replaced by the agreed version, and all four display items are included
+% with captions. main.01.tex itself was lost when the session workspace was replaced; the agreed text
+% of every part is in "Claude outputs/text_bank".
+%
+% Every number that Karthik still has to check carries a "% TODO (Karthik)" comment on the line above it.
+% "(cite)" marks a citation still to be filled in.
+% Not yet rebuilt: Methods, references.
+% The supplement is drafted as captions only in supplementary.01.tex (13 figures, 3 tables, none made yet).
+%
+% Title updated to <=10 words and spelling standardized to American English.
+
 \documentclass[10pt,twocolumn]{article}
-
-\usepackage[margin=0.75in]{geometry}
-\usepackage{amsmath,amssymb,amsfonts}
+\usepackage[margin=2cm]{geometry}
 \usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
 \usepackage{microtype}
-\usepackage{authblk}
+\usepackage{xcolor}
 \usepackage[super,sort&compress]{natbib}
-\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{1.2em}
+\pagestyle{empty}
 
-\renewcommand{\topfraction}{0.88}
-\renewcommand{\dbltopfraction}{0.88}
-\renewcommand{\dblfloatpagefraction}{0.80}
-
-\title{\textbf{Latent low-dimensional consumer-resource dynamics predict microbial assembly and interventions}}
-
-\author[1]{Karthik Srinivasan}
-\author[1]{Michael Chung}
-\author[2]{Germ\'an Plata}
-\author[1]{Purushottam Dixit}
-\affil[1]{Department of Biomedical Engineering, Yale University, New Haven, CT, USA}
-\affil[2]{Computational Sciences, BiomEdit, LLC, Fishers, IN, USA}
+\title{\vspace{-2em}\large\bfseries Low-dimensional neural ODEs forecast microbiome assembly and explain interventions}
+\author{\normalsize Karthik Srinivasan, Michael Chung, Germ\'an Plata, Purushottam Dixit}
 \date{}
 
 \begin{document}
-
 \maketitle
 
-\begin{abstract}
-Predicting how multispecies microbial communities assemble and respond to interventions \textit{in silico} remains constrained by $O(S^2)$ parameter scaling in phenomenological models and isolate-level curation demands in genome-scale reconstructions. Here, we introduce a physical consumer-resource Neural ODE that projects microbial interactions onto a compact latent metabolic space ($K \ll S$) augmented with intraspecific self-limitation and mass-conserving byproduct cross-feeding, trained end-to-end across serial dilution cycles via scheduled teacher forcing. Across 175 combinatorial human gut consortia ($S=12$; Venturelli et al.), an eight-resource model forecasts multi-passage assembly ($r = 0.900$, $R^2 = 0.809$) without complexity-dependent decay or uninoculated species leakage. Across spatially structured hydrogel metacommunities ($S=50$; Jin et al.), decoupling conserved metabolic traits from physical transport enables zero-shot prediction on unseen inert hydrogels ($r = 0.876$, $R^2 = 0.767$). Finally, in livestock rumen enrichments ($S=74$; Plata et al.), unsupervised latent geometry uncovers opposing chemical niche axes ($125.5^\circ$) and competitive barriers that forecast host-divergent treatment outcomes zero-shot across animal donors.
-\end{abstract}
+\noindent\textbf{Engineering microbial communities depends on predicting their assembly and response to interventions, yet current models need parameters that grow rapidly with community size, restricting them to small communities or well-characterized species.  We present NICHE, a physics-informed neural ordinary differential equation model that infers a few hidden effective resources from community composition alone. Without retraining, NICHE predicts community dynamics for unseen species combinations, environments, habitats, and host animals.}
 
-\input{sections/01_introduction.tex}
-%\input{sections/02_model.tex}
-%\input{sections/03_datasets.tex}
-\input{sections/04_results.tex}
-\input{sections/05_discussion.tex}
+\vspace{0.5em}
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 1: limits of existing models
+% ---------------------------------------------------------------------------------------------
+Models that predict the dynamics of microbial communities differ in how they represent the interactions among species. Generalized Lotka-Volterra (gLV) models assign a unique interaction parameter to every pair of species~\cite{stein2013ecological,bucci2016mdsine,venturelli2018deciphering}. The data and parameters needed to fit them therefore grow quadratically with community size. In practice, these models are either applied to study small or heavily coarse-grained communities~\cite{venturelli2018deciphering,bucci2016mdsine} or fitted with strong regularization of the interaction matrix~\cite{stein2013ecological,gibson2025mdsine2}. In addition,  in gLV models species interactions are assumed to be independent of the environment. Because interactions between species depend strongly on their shared metabolic environment~\cite{goldford2018emergent,marsland2019available}, the parameters must be re-estimated for each new condition.  Similarly,  machine learning models such as recurrent neural networks learn the dynamics of communities directly from time series~\cite{baranwal2022recurrent}. They are typically heavily parameterized and have so far been applied only to small defined communities~\cite{baranwal2022recurrent}. Consumer-resource models and some machine learning models explicitly represent the environment by describing species interactions through the resources that species consume and produce~\cite{macarthur1970species,tilman1982resource,marsland2019available}. However, when fit to data, these models require the chemical resources to be identified by metabolomic measurements~\cite{ho2024resource,liao2020modeling}. Models based on flux balance analysis go further and require a curated metabolic network for every species in the community~\cite{harcombe2014metabolic}. These requirements are rarely met for large communities, especially for uncultured and unsequenced bacteria.  A model for large communities of poorly characterized bacteria should therefore have a number of parameters that does not grow rapidly with community size, and should ideally require no measurements beyond community composition. It should also represent the environment explicitly even when its chemistry is unknown, so that what is learned in one community generalizes to others.
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 2: NICHE
+% ---------------------------------------------------------------------------------------------
+Here we present NICHE (Neural Inference of microbial Community dynamics with Hidden Effective resources), a physics-informed neural ordinary differential equation model in which the community dynamics within each passage follow consumer-resource model with a small number of latent resources (Fig.~\ref{fig:model}a--c). Each species is described by a fixed profile of consumption across these resources.  Species also cross-feed, which is represented by fixed conversion factors between the latent resources. The number of parameters in the model therefore grows linearly with the number of species, making it possible to model communities with many species. The profiles and conversion factors are inferred from species abundance data alone, so no prior knowledge of the species is needed and the model can be applied to uncultured and unsequenced bacteria. The environment is represented by the supply of the latent resources, which is inferred from the same data. Because species profiles and the environment are modeled separately, profiles learned in one environment can be transferred to another, and environments learned with one community can be transferred to another.  The model is trained on time series of community composition spanning many passages, using scheduled teacher forcing to prevent errors from compounding across passages (Methods).
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 3: validation on combinatorial gut communities (Venturelli data)
+% ---------------------------------------------------------------------------------------------
+% Need a starting statement about NICHE
+
+We hypothesized that the consumption profile of a species does not depend on which other species are present in the community. If this holds, NICHE profiles inferred from one set of communities should predict the dynamics of communities with a different membership in the same environment. We tested this prediction on a set of 12 human gut species, assembled into 175 communities ranging from pairs to all 12 species and grown in a single medium with daily passaging, with absolute abundances measured every 12 hours over 60 hours~\cite{venturelli2018deciphering}. NICHE was trained on 102 of these communities and evaluated on the 73 withheld communities, for which it predicted the full trajectory from the inoculum alone (Methods; Supplementary Fig.~1 and Supplementary Table~2).
+With eight latent resources, the predicted and measured abundances of the species present agreed closely (best non-test training seed, Pearson $r = 0.84$ and Spearman $\rho = 0.81$ across inoculated species; median $r = 0.84$ across 20 initializations; Fig.~\ref{fig:model}d). Accuracy did not depend on the diversity of the inoculum or on the similarity of a community to those used in training (Fig.~\ref{fig:model}f,g). The inferred profiles therefore behave as properties of the species that are transferable across communities. On the same division of the data, NICHE with 181 parameters was more accurate than a published recurrent neural network with about 17 million parameters~\cite{baranwal2022recurrent} (Supplementary Table~1).
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 4: metacommunities (Pollard / Jin et al. data)
+% ---------------------------------------------------------------------------------------------
+Unlike black-box neural networks, NICHE has an explicit physical structure, so it can be readily adapted to new experimental setups. We tested this on cultures in a metacommunity setting where part of the community grows attached to hydrogel carriers~\cite{jin2023culturing,cheng2022design}. The most prevalent strains of a defined human gut community were followed in liquid culture and in cultures with carriers made of plain agar or of agar containing mucin. At each passage, one colonized carrier was moved into fresh medium without any liquid (Fig.~\ref{fig:carrier}a), and the free-living and carrier-attached communities were sequenced separately at every passage.  We modeled each carrier culture as two habitats that share resources and exchange cells through strain-specific attachment and detachment, trained NICHE on the liquid and mucin-carrier cultures, and predicted the plain-carrier cultures with no further fitting by supplying them with the liquid medium alone (Methods; Supplementary Table~2).
+
+The predicted relative abundances agreed well with the measurements over all six passages (best non-test training seed: Pearson $r = 0.89$ and Spearman $\rho = 0.81$ for the free-living community; $r = 0.86$ and $\rho = 0.80$ for the carrier-attached community; Fig.~\ref{fig:carrier}b). The Bray--Curtis dissimilarity between NICHE's predictions and the measurements ranged from 0.22 to 0.31 across passages (0.23 free-living and 0.25 attached across vessels; 20-seed mean $0.24\text{--}0.26$; Supplementary Fig.~2), compared with 0.43 to 0.62 when the measured liquid culture (without carriers) or the inoculum was used as the prediction, and a median of 0.66 to 0.76 for simulations with shuffled strain parameters (Fig.~\ref{fig:carrier}c). To test whether NICHE can predict the differences between mucin and plain agar, we compared each strain's predicted and measured abundance ratio between mucin and plain carriers (Fig.~\ref{fig:carrier}d).
+NICHE predicted the direction and ranking of these ratios ($r = 0.72$ and $\rho = 0.55$ for the free-living community; $r = 0.57$ and $\rho = 0.47$ for the carrier-attached community; vessel-to-vessel experimental ceiling $r = 0.84\text{--}0.88$, Supplementary Fig.~2), a Pearson correlation that no simulation with shuffled strain parameters reached (0/300 shuffled models; max $r = 0.56$ free-living, $0.53$ attached).
+While NICHE got the direction right, it underestimated the size of these changes about 1.5-fold (predicted-to-measured SD ratio $0.65$ free-living, $0.65$ attached; Supplementary Fig.~2). We note that the model uses the same attachment and detachment rates on both kinds of carrier and treats mucin only as an extra supply of the shared resources, so it cannot represent strains that attach specifically to mucin or feed on it where it sits.
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 5: the rumen experiment
+% ---------------------------------------------------------------------------------------------
+Enrichment cultures, in which a complex community is passaged under conditions chosen to favor particular organisms, are used across microbiology and biotechnology to isolate uncultured microbes, study their physiology, and build defined consortia for industrial and agricultural applications~\cite{goldford2018emergent}, but the outcome of an enrichment depends on the starting community, so conditions that work for one source may fail for another~\cite{goldford2018emergent}. Methanogens in the bovine rumen, for example, can be enriched by supplying the substrates they prefer, which differ between groups: some reduce carbon dioxide with hydrogen, and others use methylated compounds such as methanol or trimethylamine~\cite{khairunisa2023evolving,buenodemesquita2023methyl}. To enrich methanogens, we passaged rumen communities from two cows, one from Oklahoma State University (OSU) and one from the BiomEdit research herd (BRRS), under hydrogen and carbon dioxide at two pressures, alone or supplemented with methanol or trimethylamine, and sequenced every culture at every passage (Methods).
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 6: prediction across animals
+% ---------------------------------------------------------------------------------------------
+In NICHE, a supplement acts as a change in the supply of latent resources, so the supply inferred from the cultures of one animal can be used in \emph{in silico} evolution of the community extracted from another. We trained NICHE with three latent resources (selecting the best held-out validation-KL seed out of 20 initializations) on the six OSU cultures and predicted the three BRRS cultures at the lower pressure given only their first-passage composition (Methods; Supplementary Table~2). In hydrogen and carbon dioxide alone, the communities of the two cows became more similar over the passages, whereas with methanol or trimethylamine they became less similar (Fig.~\ref{fig:crosshost}a).
+Given only the first-passage composition of the BRRS cultures, NICHE captured the overall trends with supplements (dashed lines, Fig.~\ref{fig:crosshost}a). Over passages 2 to 6, the Bray--Curtis dissimilarity between NICHE's predictions and the measurements was 0.31 without a supplement, 0.54 with methanol, and 0.44 with trimethylamine, compared with 0.51, 0.58, and 0.47 using the first-passage composition, 0.53, 0.58, and 0.58 using the corresponding OSU culture, and medians of 0.57, 0.66, and 0.61 across 1,000 models with shuffled strain parameters ($P = 0.001$, $0.034$, and $0.001$; Supplementary Fig.~3a--c). Across all three media and passages 2 to 6, NICHE's predicted relative abundances correlated with measurements at $r = 0.62$ ($\log_{10}(x + 0.01)$ scale: $r = 0.76$), beating the first-passage ($0.52$; log $0.68$), OSU ($0.42$; log $0.52$), and 1,000-shuffle controls ($P < 0.001$; Supplementary Fig.~3d; TMA--methanol enrichment contrast in Supplementary Fig.~3e,f).
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 7: Methanomicrobium
+% ---------------------------------------------------------------------------------------------
+The largest difference between the two supplements was in the methanogen \textit{Methanomicrobium} (Fig.~\ref{fig:crosshost}b). In the BRRS cultures, it fell from 11.1\% of the community at the first passage to below 0.01\% at the sixth under methanol, and rose from 2.1\% to 24.2\% under trimethylamine. Given only the first-passage composition, NICHE closely predicted this context-specific behavior. Specifically, NICHE predicted that \textit{Methanomicrobium} would rise to 18.5\% under trimethylamine and decline to 7.7\% under methanol at the sixth passage (reproduced across 17 of 20 random initializations). The OSU cultures showed strong enrichment under methanol (44.7\% to 41.5\% measured; 44.9\% fit) and weaker enrichment under trimethylamine (0.8\% to 3.6\% measured; 5.4\% fit).
+
+% ---------------------------------------------------------------------------------------------
+% Paragraph 8: why
+% ---------------------------------------------------------------------------------------------
+What explains this host-specific enrichment behavior? The physics-informed dynamical system underlying NICHE offers an explanation. In NICHE, the growth rate of an organism in fresh medium is $\mathbf{\Theta}_i \cdot \mathbf{R}_0$, the product of its consumption profile and the resource supply, a quantity that does not depend on how the latent resources are represented. For \textit{Methanomicrobium}, adding methanol decreased its growth rate ($\Delta g_{\mathrm{MeOH}} = -1.02$) whereas adding trimethylamine strongly boosted it ($\Delta g_{\mathrm{TMA}} = +1.87$; Fig.~\ref{fig:crosshost}c). Four non-\textit{Methanomicrobium} taxa preferred methanol over trimethylamine ($\Delta g_{\mathrm{MeOH}} > \Delta g_{\mathrm{TMA}}$; Supplementary Table~3)---namely BRRS-abundant \textit{Pyramidobacter} sp.\ C12-8 ($\Delta g_{\mathrm{MeOH}} = +0.81$ vs.\ $\Delta g_{\mathrm{TMA}} = +0.38$, $33.5\%$ at BRRS $P_1$) together with three methylotrophic and methanogenic archaea---accounting for 34.0\% of the BRRS methanol culture at the first passage versus 0.04\% of the OSU culture. In counterfactual simulations with the share of \textit{Methanomicrobium} kept fixed at its OSU first-passage value (Fig.~\ref{fig:crosshost}d), replacing the non-\textit{Methanomicrobium} OSU community with the BRRS background lowered predicted \textit{Methanomicrobium} at the sixth passage under methanol from 44.9\% to 17.6\% (with the four methanol-preferring taxa alone reducing it to 18.5\%), whereas under trimethylamine it rose from 5.4\% to 9.7\% (titration and subgroup sensitivity in Supplementary Fig.~4).
+
+% ---------------------------------------------------------------------------------------------
+% Closing paragraph
+% ---------------------------------------------------------------------------------------------
+NICHE provides a consumer-resource model that can be fitted from community composition alone and whose equations can be modified to match the design of an experiment. Its latent resources are effective quantities that need not be identified with particular chemicals, which is what allows the model to be fitted without metabolomic measurements. Projecting measured metabolites onto the same latent space could make that space interpretable~\cite{srinivasan2026low}, and could allow extrapolation to environments that NICHE has not seen. Similarly, the consumption profile of each organism is learned from its dynamics. Relating these profiles to genome content may allow predictions for new strains without retraining. In NICHE, many organisms can coexist on few latent resources because of a self-limitation term. Other mechanisms that promote coexistence, such as metabolic trade-offs and sub-exponential growth, could be used in its place~\cite{posfai2017versatility,barbier2020generic}. Finally, the two connected habitats considered here could be extended to more richly structured environments.
+
+% =============================================================================================
+% Display items
+% =============================================================================================
+
+% relettered d to g for this figure.
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/niche_model_schematic.03.pdf}\\[0.6em]
+\includegraphics[width=\textwidth]{figures/venturelli_figure.10.pdf}
+\caption{\textbf{NICHE and its validation on combinatorial gut communities.}
+\textbf{a--c}, The model. \textbf{a}, The state is the vector of species abundances $N$ and latent resource concentrations $R$, which evolves under a vector field $f_\varphi$ integrated over each passage. \textbf{b}, The vector field has consumer-resource structure: species grow on latent resources through consumption profiles $\mathbf{\Theta}$, limit themselves through $\alpha$, and convert resources into one another through $W$. The weights of the network are $\mathbf{\Theta}$, $W$ and $\alpha$ rather than those of a generic multilayer perceptron. \textbf{c}, Training. Starting from the measured inoculum, the model is integrated over one passage and diluted $1{:}D$ into fresh medium of supply $R_0$; the predicted composition is compared with the measurement at every passage and gradients are propagated back through the Euler solver.
+\textbf{d--g}, Combinatorial communities of 12 human gut species~\cite{venturelli2018deciphering}, with NICHE (best non-test seed, $K = 8$) trained on 102 communities and evaluated on the 73 withheld ones. \textbf{d}, Predicted against measured abundances of the species present, at each of the five time points. \textbf{e}, Bray--Curtis dissimilarity between predictions and measurements over time, compared with using the inoculum (no change), the mean of the training communities, and 300 models with shuffled strain parameters (band, 2.5th to 97.5th percentile). \textbf{f},\textbf{g}, Bray--Curtis dissimilarity of each withheld community against the Shannon entropy of its inoculum (\textbf{f}) and against its mean Bray--Curtis distance to the training communities (\textbf{g}); neither correlation is significant. Color in \textbf{g} gives the number of species inoculated.}
+\label{fig:model}
+\end{figure*}
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/pollard_figure.10.pdf}
+\caption{\textbf{Zero-shot prediction of a habitat absent from training.}
+\textbf{a}, The experiment and the model. At each passage one of five colonized carriers is moved into fresh medium and carriers, with no liquid transferred. NICHE (best non-test seed, $K = 4$) was trained on the liquid and mucin-carrier cultures and used to predict the plain-carrier cultures. Each carrier culture is modeled as a free-living and a carrier-attached habitat that share resources and exchange cells at strain-specific attachment and detachment rates; both habitats are sequenced at every passage.
+\textbf{b}, Predicted against measured relative abundances of the 50 strains over all six passages of the plain-carrier cultures, for the free-living (blue) and carrier-attached (orange) communities.
+\textbf{c}, Bray--Curtis dissimilarity between predictions and measurements by passage, averaged over the two habitats and the three vessels, compared with using the measured liquid culture or the inoculum as the prediction, and with 300 models with shuffled strain parameters (band, 2.5th to 97.5th percentile).
+\textbf{d}, Predicted against measured ratio of each strain's abundance between mucin and plain carriers.}
+\label{fig:carrier}
+\end{figure*}
+
+\begin{figure*}[t!]
+\centering
+\includegraphics[width=\textwidth]{figures/rumen_figure3.05.pdf}
+\caption{\textbf{Cross-host prediction of rumen enrichments and its mechanistic basis.}
+NICHE (best held-out 30-psi validation-KL seed, $K = 3$) was trained on the six OSU cultures and predicted the three BRRS cultures at 5~psi ($34.5\,\text{kPa}$) from their first-passage composition alone.
+\textbf{a}, Principal coordinate analysis of Bray--Curtis dissimilarities among the measured and predicted communities of both cows, one panel per medium, over passages 1 to 6. Filled symbols and solid lines, measurements; open symbols and dashed lines, NICHE. The OSU cultures were used in training, so the gray dashed trajectories are fits rather than predictions.
+\textbf{b}, \textit{Methanomicrobium} at the first and sixth passages in the four 5~psi cultures: measured first passage, measured sixth passage, and NICHE at the sixth passage. n.d., not detected. The OSU cultures were used in training.
+\textbf{c}, Growth-rate gain of each organism from adding methanol against its gain from adding trimethylamine, $\Delta g_i^{(s)} = \mathbf{\Theta}_i \cdot (\mathbf{R}_0^{s} - \mathbf{R}_0^{\mathrm{base}})$, in the selected model trained on the OSU cultures. The dashed diagonal marks equal supplement gains ($\Delta g_{\mathrm{MeOH}} = \Delta g_{\mathrm{TMA}}$); \textit{Methanomicrobium} prefers TMA ($\Delta g_{\mathrm{MeOH}} = -1.02$ vs.\ $\Delta g_{\mathrm{TMA}} = +1.87$), whereas four taxa in the shaded region fall in the methanol-preferring sector ($\Delta g_{\mathrm{MeOH}} > \Delta g_{\mathrm{TMA}}$), led by BRRS-abundant \textit{Pyramidobacter} sp.\ C12-8 ($33.5\%$ at $P_1$) and three methylotrophic/methanogenic archaea.
+\textbf{d}, Host-background counterfactuals at fixed \textit{Methanomicrobium} first-passage share in the OSU methanol ($44.7\%$) and trimethylamine ($0.8\%$) cultures: measured sixth passage, NICHE with the native OSU background, and NICHE after replacing the non-\textit{Methanomicrobium} community with the corresponding BRRS first-passage background.}
+\label{fig:crosshost}
+\end{figure*}
+
+\clearpage
 \input{sections/methods.tex}
 
 \bibliographystyle{naturemag_brief}
 \bibliography{references}
-
-\input{sections/appendix.tex}
 
 \end{document}

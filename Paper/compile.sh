@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 cd "$(dirname "$0")"
 
-echo "Compiling LaTeX manuscript..."
-pdflatex -interaction=nonstopmode main.tex || true
-bibtex main || true
-pdflatex -interaction=nonstopmode main.tex || true
-pdflatex -interaction=nonstopmode main.tex
+echo "Compiling main.tex..."
+pdflatex -interaction=nonstopmode main.tex >/dev/null
+bibtex main
+pdflatex -interaction=nonstopmode main.tex >/dev/null
+pdflatex -interaction=nonstopmode main.tex >/dev/null
 
-echo "Build complete: main.pdf generated successfully."
+echo "Compiling supplementary.tex..."
+pdflatex -interaction=nonstopmode supplementary.tex >/dev/null
+pdflatex -interaction=nonstopmode supplementary.tex >/dev/null
+
+echo "Build complete: Paper/main.pdf and Paper/supplementary.pdf generated successfully."

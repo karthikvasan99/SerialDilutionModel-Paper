@@ -1,75 +1,75 @@
-Strain_Index,Strain_Name,Raw_Theta_R0,Raw_Theta_R1,Raw_Theta_R2,Projected_Affinity_MeOH_5b,Projected_Affinity_TMA_5b,Chemical_Preference_MeOH_minus_TMA_5b,Self_Limitation_Alpha
-0,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|Methanomicrobiaceae|Methanomicrobium|Methanomicrobium sp.,2.3967721,0.05275106,0.059696894,0.5996342,1.5295792,-0.929945,2.2195675
-1,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter sp. CG50-2,1.7514538,0.34919426,0.2023702,0.55877584,1.0618638,-0.50308794,2.6502671
-2,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus henryi,1.520818,0.53441936,0.40032062,0.50597465,0.9443999,-0.43842524,5.7803984
-3,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Bacteroidaceae|Bacteroides|Bacteroides pyogenes,1.9189065,0.23977818,0.45691195,0.35708538,1.3742373,-1.017152,3.3128622
-4,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae||Synergistaceae bacterium UBA1704,1.7422358,0.36858267,0.17551239,0.5878159,1.0304419,-0.442626,1.2605195
-5,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium WCE2008,2.0364811,0.43617603,0.15846749,0.7211867,1.173819,-0.45263225,3.740921
-6,Bacteria|Firmicutes|Erysipelotrichia|Erysipelotrichales|Coprobacillaceae|Kandleria|Kandleria vitulina,0.050340474,1.2004278,1.3195965,0.021048486,0.24024975,-0.21920127,0.01769805
-7,Bacteria|Firmicutes|Clostridia|Eubacteriales|Lachnospiraceae|Lachnoclostridium|[Clostridium] aminophilum,1.4658487,0.6398472,0.24751046,0.6670549,0.76640046,-0.099345565,3.999062
-8,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus vicugnae,0.9085567,0.07660936,1.8995303,-0.9481212,1.6799862,-2.6281075,3.8145056
-9,Bacteria|Firmicutes|Erysipelotrichia|Erysipelotrichales|Coprobacillaceae|Kandleria|Kandleria sp.,0.11019138,1.170082,1.291241,0.03258574,0.27593064,-0.2433449,0.023030989
-10,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Bacteroidaceae|Bacteroides|Bacteroides heparinolyticus,1.8178159,0.29534528,0.24548557,0.508728,1.1560601,-0.6473321,3.8449554
-11,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium Bact_12,1.6023638,0.14239873,0.108939804,0.4332189,1.0119103,-0.5786914,4.060189
-12,Bacteria|Firmicutes|Clostridia|Eubacteriales|Lachnospiraceae||Lachnospiraceae bacterium JC7,0.98518074,0.77692705,0.606713,0.41250706,0.610764,-0.19825697,0.06431861
-13,Bacteria|Firmicutes|Clostridia|Eubacteriales|Eubacteriaceae|Eubacterium|Eubacterium sp. AB3007,1.1329443,0.8005605,0.8575636,0.30398005,0.843651,-0.53967094,2.9975243
-14,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera elsdenii,0.13778156,0.86746264,2.0766892,-0.6871164,0.9127119,-1.5998282,1.8130947
-15,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter thaueri,1.4775229,0.34168965,0.35430554,0.38631296,0.9831536,-0.5968406,0.041296158
-16,Bacteria|Actinobacteria|Coriobacteriia|Eggerthellales|Eggerthellaceae|Denitrobacterium|Denitrobacterium detoxificans,1.9270369,0.32053015,0.26439223,0.541952,1.2243956,-0.6824436,3.9604158
-17,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|uncultured Pyramidobacter sp.,1.4910392,0.47819218,0.30442384,0.52020746,0.89528215,-0.37507468,2.3852632
-18,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Escherichia|Escherichia coli,1.5353745,0.5051285,0.2992155,0.5540634,0.9071421,-0.35307872,3.2475371
-19,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Escherichia|Escherichia sp. S69_ASV_4,1.5211155,0.49911427,0.30491692,0.5424713,0.9044571,-0.3619858,1.7265817
-20,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Shigella|Shigella boydii,1.4487181,0.53368646,0.35488418,0.5168278,0.8717498,-0.354922,3.2436173
-21,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Shigella|Shigella sp.,1.4666277,0.5312113,0.3515774,0.5216763,0.8823218,-0.36064547,3.421004
-22,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera elsdenii CAG:570,0.18511358,0.85832834,2.0457907,-0.66180956,0.9285999,-1.5904095,1.687676
-23,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium sporogenes,1.1685493,0.5442271,1.0716298,-0.010189831,1.119662,-1.1298518,5.236393
-24,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium lundense,1.1739031,0.5360746,1.0640092,-0.009775162,1.122447,-1.1322222,4.9908667
-25,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter porci,1.4808036,0.48886767,0.27434632,0.5448115,0.8655232,-0.32071173,2.2075605
-26,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. UBA4344,0.47916108,0.034853432,2.1797607,-1.2672936,1.5964854,-2.863779,2.8644986
-27,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae||Prevotellaceae bacterium UBA7028,1.1879643,1.0082234,0.6986054,0.57013404,0.6819012,-0.11176717,5.162843
-28,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium botulinum,1.1088814,0.54379374,1.1125709,-0.051975906,1.1066468,-1.1586227,4.475492
-29,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Schwartzia|Schwartzia succinivorans,1.1525173,0.46399477,0.84817374,0.07287216,1.0143045,-0.94143236,5.824579
-30,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium combesii,1.0745028,0.5329387,1.1390353,-0.085543394,1.1060399,-1.1915833,4.8930573
-31,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. 45,0.5620279,1.2650281,0.8865015,0.4763161,0.27294633,0.20336977,3.868242
-32,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. KCJ4932,0.5861963,1.2517507,0.87006646,0.48346877,0.2848579,0.19861087,4.0643663
-33,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus equinus,0.7048368,1.0619094,0.97612053,0.30791402,0.5162318,-0.20831776,1.5932287
-34,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera sp.,0.12961224,0.87188,2.0140295,-0.6453845,0.8677332,-1.5131177,0.86652195
-35,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. CNU 77-61,0.46019024,1.1667584,1.0018591,0.3053736,0.3255515,-0.0201779,3.1103303
-36,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus gallolyticus,0.814597,0.6075423,0.98534393,0.0026009083,0.8126042,-0.8100033,2.326604
-37,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. CNU G2,0.5909599,1.1915456,0.91958785,0.40926814,0.34694877,0.062319368,4.389757
-38,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium UBA1178,0.9220384,0.18149556,0.1381057,0.27202773,0.57911485,-0.30708712,2.2821674
-39,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio lipolyticus,0.44068816,0.50465107,1.5030677,-0.5005332,0.93674445,-1.4372777,0.0878879
-40,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp. RM50,0.52232593,0.17353664,1.8297385,-0.92992586,1.3460093,-2.2759352,0.12945165
-41,Archaea|Candidatus Thermoplasmatota|Thermoplasmata||||Thermoplasmata archaeon,1.3879589,1.1910988,0.11386635,1.1306604,0.36829728,0.76236314,5.059032
-42,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. P6B1,1.0578231,1.1178586,0.5894286,0.68713826,0.48041588,0.20672238,4.2244534
-43,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. P6B4,0.9874968,1.1568918,0.6324957,0.66969347,0.44270346,0.22699001,3.9305406
-44,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. HSISB1,0.6345041,0.1897972,1.6829946,-0.7950462,1.3210344,-2.1160808,0.61167634
-45,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp. JC8,0.9049459,0.5170449,1.1124481,-0.12222111,0.99031633,-1.1125374,0.057768397
-46,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter olleyae,1.5302793,0.84628624,0.04225466,0.96468467,0.5833947,0.38128996,4.8677716
-47,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter sp. UBA189,1.4839888,0.8547145,0.07006667,0.9411308,0.5666562,0.37447464,4.9752827
-48,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus lutetiensis,0.103021815,1.0533031,1.5900103,-0.24679983,0.50776416,-0.754564,5.763183
-49,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium UBA3856,1.0486941,0.6479437,0.7852057,0.21998215,0.82108116,-0.601099,0.11932829
-50,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Candidatus Methanomethylophilaceae||Candidatus Methanomethylophilaceae archaeon,1.2579508,1.1059852,0.32655182,0.89906055,0.45511705,0.4439435,4.980032
-51,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|||methanogenic archaeon mixed culture ISO4-G1,1.251209,1.16812,0.29846737,0.9602635,0.4037128,0.5565507,5.001104
-52,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. RM4,0.37846985,1.5415201,1.0239373,0.54016733,0.10452515,0.43564218,3.2479784
-53,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp.,0.2234199,0.6347841,1.441523,-0.42147267,0.6986646,-1.1201372,0.08683494
-54,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. MA2016,0.3733489,1.4195817,0.61816275,0.71409726,-0.08315241,0.7972497,0.35055697
-55,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|uncultured Streptococcus sp.,0.5125949,0.5058057,0.7782498,-0.012040257,0.54626256,-0.5583028,0.2697319
-56,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||Methanomassiliicoccaceae archaeon,1.2808964,0.93467265,0.2912019,0.80448663,0.53184223,0.2726444,1.5877593
-57,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|uncultured Anaerovibrio sp.,0.3081882,0.7014422,1.2738719,-0.24366057,0.6192112,-0.86287177,0.08232634
-58,Bacteria|Firmicutes|Clostridia|Eubacteriales|Peptostreptococcaceae|Peptostreptococcus|Peptostreptococcus sp. D1,1.4868562,0.6189392,0.20967485,0.68179363,0.76716554,-0.08537191,0.39026535
-59,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||uncultured Methanomassiliicoccaceae bacterium,1.2118795,1.2380805,0.23030078,1.044904,0.3037563,0.7411477,2.5296814
-60,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||Methanomassiliicoccaceae archaeon UBA113,1.6430666,0.7943421,0.4147666,0.71420145,0.9040105,-0.18980902,4.809823
-61,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|||methanogenic archaeon,1.8426379,0.27830613,0.21468285,0.5226481,1.1615849,-0.63893676,3.0718575
-62,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Candidatus Methanomethylophilaceae|Candidatus Methanomethylophilus|Candidatus Methanomethylophilus sp.,1.8764342,0.28273222,0.14420089,0.5799668,1.1385056,-0.5585388,3.5558927
-63,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter sp. C12-8,1.5134249,0.88593984,0.07148025,0.9700491,0.57096124,0.39908785,4.9811406
-64,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium sp. KNHs214,0.41111782,1.5669796,1.0504255,0.5494956,0.12873983,0.42075574,0.06162814
-65,Archaea|Euryarchaeota|Methanomicrobia|Methanosarcinales|Methanosarcinaceae||Methanosarcinaceae archaeon,1.2831888,0.37837183,0.450744,0.30153188,0.90004104,-0.5985092,2.725104
-66,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Haloimpatiens|Haloimpatiens massiliensis,0.06203243,1.6166103,1.1997876,0.4009723,-0.026981115,0.42795342,0.02884271
-67,Bacteria|Firmicutes|Bacilli|Bacillales|||Bacillales bacterium UBA3221,1.0456498,1.3272234,0.8419865,0.6710407,0.52249897,0.14854175,3.4948437
-68,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. khp7,0.2051168,0.72554374,1.1636478,-0.18072218,0.47590697,-0.65662915,0.13952555
-69,Bacteria|Spirochaetes|Spirochaetia|Spirochaetales|Treponemataceae|Treponema|Treponema rectale,0.65908015,1.4142503,0.86092246,0.6245379,0.24643978,0.3780981,1.951349
-70,Archaea|Candidatus Thermoplasmatota|Thermoplasmata||||methanogenic archaeon ISO4-H5,1.7250462,0.25392193,0.09688459,0.5519808,1.0281345,-0.47615367,2.9097977
-71,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Selenomonas|Selenomonas sp. ND2010,0.035727683,0.11464879,2.6700122,-1.6386338,1.5710876,-3.2097216,0.030447306
-72,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium cochlearium,0.26100832,1.4678497,1.4024208,0.21251178,0.2933455,-0.08083373,2.8429134
-73,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. FD3004,0.2485394,0.6287738,0.94891787,-0.10031712,0.4215357,-0.52185285,0.24131498
+Strain_Index,Strain_Name,Raw_Theta_R0,Raw_Theta_R1,Raw_Theta_R2,Projected_Affinity_MeOH_5psi,Projected_Affinity_TMA_5psi,Chemical_Preference_MeOH_minus_TMA_5psi,Ens20_GrowthGain_MeOH_5psi,Ens20_GrowthGain_TMA_5psi,Ens20_GrowthGain_Diff_MeOH_minus_TMA,Self_Limitation_Alpha
+0,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|Methanomicrobiaceae|Methanomicrobium|Methanomicrobium sp.,2.743385,0.036977373,0.16997631,-0.3470139,0.6326511,-0.979665,0.3001894,1.1610444,-0.860855,0.06378846
+1,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter sp. CG50-2,1.3994617,0.27088466,0.32381213,-0.2206802,0.5608177,-0.78149796,0.41256776,1.4870936,-1.0745258,0.042995445
+2,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus henryi,1.1660864,0.39325228,0.4924279,-0.1689249,0.52425086,-0.6931758,0.39745763,1.5639112,-1.1664536,0.04553704
+3,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Bacteroidaceae|Bacteroides|Bacteroides pyogenes,2.0569384,0.17092276,0.6726114,-0.32378882,0.58755356,-0.9113424,0.22173221,2.046639,-1.8249067,0.043340467
+4,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae||Synergistaceae bacterium UBA1704,1.4020225,0.28242272,0.32976145,-0.2157673,0.5585872,-0.77435446,0.43544284,1.4931537,-1.0577109,0.044488657
+5,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium WCE2008,2.0795693,0.44806817,0.1821862,-0.16877407,0.5597332,-0.7285073,0.8839569,2.2083364,-1.3243794,0.045372304
+6,Bacteria|Firmicutes|Erysipelotrichia|Erysipelotrichales|Coprobacillaceae|Kandleria|Kandleria vitulina,0.10687936,0.57313615,1.2620925,-0.12097573,0.4208517,-0.54182744,0.1876582,1.1955186,-1.0078604,0.042209346
+7,Bacteria|Firmicutes|Clostridia|Eubacteriales|Lachnospiraceae|Lachnoclostridium|[Clostridium] aminophilum,1.1349314,0.50375205,0.17918058,-0.042798214,0.503149,-0.5459472,0.7428977,1.5156529,-0.7727552,0.042164396
+8,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus vicugnae,1.2610896,0.070335105,1.862193,-0.43055975,0.55779886,-0.9883586,-1.0088657,2.338695,-3.347561,0.04364245
+9,Bacteria|Firmicutes|Erysipelotrichia|Erysipelotrichales|Coprobacillaceae|Kandleria|Kandleria sp.,0.078362994,0.5754989,1.2518604,-0.11414848,0.4166865,-0.530835,0.18857808,1.1912109,-1.0026327,0.040490706
+10,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Bacteroidaceae|Bacteroides|Bacteroides heparinolyticus,1.7236605,0.23403963,0.29934365,-0.25317568,0.5798717,-0.8330474,0.47362623,1.8188505,-1.3452243,0.043643292
+11,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium Bact_12,1.9043614,0.016146816,0.02832576,-0.34425163,0.6404136,-0.9846652,0.26383638,0.7047001,-0.44086373,0.042461973
+12,Bacteria|Firmicutes|Clostridia|Eubacteriales|Lachnospiraceae||Lachnospiraceae bacterium JC7,0.61237544,0.47977918,0.62934417,-0.089060895,0.46663147,-0.5556924,0.42707124,1.4175427,-0.9904715,0.043681696
+13,Bacteria|Firmicutes|Clostridia|Eubacteriales|Eubacteriaceae|Eubacterium|Eubacterium sp. AB3007,1.0925722,0.507954,0.9693962,-0.186605,0.5030613,-0.6896663,0.29976538,1.7612011,-1.4614358,0.04233685
+14,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera elsdenii,0.052686635,0.377328,2.420872,-0.348582,0.4704367,-0.8190187,-0.50903505,1.7498688,-2.2589037,0.042916924
+15,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter thaueri,1.706459,0.1322671,0.20770125,-0.2935652,0.6023511,-0.89591634,0.25716448,1.0739849,-0.8168204,0.040110342
+16,Bacteria|Actinobacteria|Coriobacteriia|Eggerthellales|Eggerthellaceae|Denitrobacterium|Denitrobacterium detoxificans,1.89604,0.29283243,0.35804278,-0.24132186,0.573518,-0.81483984,0.4764277,1.9155344,-1.4391067,0.044864397
+17,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|uncultured Pyramidobacter sp.,1.2775307,0.3202661,0.35764,-0.19146898,0.54497135,-0.7364403,0.44471282,1.45952,-1.0148072,0.046991233
+18,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Escherichia|Escherichia coli,1.2308216,0.35866728,0.4319586,-0.18094552,0.53444844,-0.71539396,0.45585003,1.5269539,-1.0711039,0.040587105
+19,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Escherichia|Escherichia sp. S69_ASV_4,1.2350874,0.34846327,0.42927897,-0.18594618,0.5365243,-0.72247046,0.4216772,1.4937488,-1.0720716,0.03930551
+20,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Shigella|Shigella boydii,1.189367,0.35485494,0.46497828,-0.1851036,0.5324545,-0.7175581,0.42845106,1.5049497,-1.0764986,0.042284112
+21,Bacteria|Proteobacteria|Gammaproteobacteria|Enterobacterales|Enterobacteriaceae|Shigella|Shigella sp.,1.2294103,0.35962147,0.45098013,-0.18362649,0.5339973,-0.7176238,0.450938,1.5059271,-1.0549891,0.0436894
+22,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera elsdenii CAG:570,0.037291415,0.37356517,2.49033,-0.3544738,0.47088513,-0.8253589,-0.5622191,1.6695004,-2.2317195,0.04382369
+23,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium sporogenes,1.3251117,0.35170293,1.142882,-0.2775545,0.53347564,-0.81103015,-0.009462577,1.9066048,-1.9160674,0.040285066
+24,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium lundense,1.3624436,0.3361622,1.1306595,-0.28349453,0.53701055,-0.8205051,-0.014435386,1.8971056,-1.911541,0.039710704
+25,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter porci,1.3076601,0.3227819,0.329125,-0.18767096,0.54653263,-0.7342036,0.47791177,1.4907966,-1.0128849,0.046510078
+26,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. UBA4344,0.64158946,0.11337636,1.8844537,-0.42949834,0.5304544,-0.9599527,-0.8048321,2.0249987,-2.8298306,0.04316988
+27,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae||Prevotellaceae bacterium UBA7028,1.1199031,0.7705669,0.66435266,-0.04305008,0.47003108,-0.5130812,0.8124855,1.8750813,-1.0625958,0.04325853
+28,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium botulinum,1.3014375,0.37383953,1.1161827,-0.26574415,0.52989936,-0.7956435,0.007702732,1.85232,-1.8446172,0.043925285
+29,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Schwartzia|Schwartzia succinivorans,1.0974463,0.2862088,0.8740923,-0.2718809,0.5349552,-0.8068361,0.05246987,1.6184635,-1.5659937,0.041244414
+30,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium combesii,1.3142753,0.3679537,1.1071357,-0.26758024,0.5312356,-0.79881585,0.0023113848,1.8413141,-1.8390027,0.043698587
+31,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. 45,0.07628978,0.85984296,0.8345659,0.13554364,0.35548645,-0.21994281,0.52263695,1.3090285,-0.78639156,0.040645093
+32,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. KCJ4932,0.07600398,0.8652357,0.8165753,0.14457045,0.3532886,-0.20871814,0.5469337,1.3195529,-0.7726192,0.04611192
+33,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus equinus,0.36922958,0.7223353,0.97157854,-0.023942754,0.41904354,-0.4429863,0.3715939,1.4731941,-1.1016002,0.045863595
+34,Bacteria|Firmicutes|Negativicutes|Veillonellales|Veillonellaceae|Megasphaera|Megasphaera sp.,0.05654718,0.38846225,2.338043,-0.33843705,0.46826375,-0.8067008,-0.48622456,1.5925896,-2.0788143,0.04188518
+35,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. CNU 77-61,0.055464085,0.7061991,1.0167906,0.013205826,0.38352072,-0.3703149,0.33061963,1.2805439,-0.9499243,0.044353038
+36,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus gallolyticus,1.0124921,0.3868313,0.82478744,-0.2134007,0.5150362,-0.72843695,-0.00028281807,1.4548538,-1.4551365,0.04334775
+37,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. CNU G2,0.121275656,0.8049873,0.8942859,0.08081126,0.3731764,-0.29236513,0.5021383,1.3578861,-0.85574776,0.045846757
+38,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium UBA1178,0.20800053,0.071759254,0.090869226,-0.16756152,0.5226439,-0.69020545,-0.015719716,0.36470807,-0.38042778,0.04385036
+39,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio lipolyticus,0.8020834,0.39345548,1.0178185,-0.2249262,0.5013114,-0.72623765,0.032455243,1.7494332,-1.716978,0.040568113
+40,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp. RM50,0.6791867,0.46824625,1.0924401,-0.19310404,0.48291263,-0.6760167,-0.058910348,1.8573841,-1.9162945,0.03954158
+41,Archaea|Candidatus Thermoplasmatota|Thermoplasmata||||Thermoplasmata archaeon,0.74037886,1.1069397,0.04123255,0.33497012,0.36858395,-0.03361383,1.6916834,1.6232617,0.06842172,0.042978805
+42,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. P6B1,2.1583219,0.5039001,0.8975347,-0.23012765,0.5461136,-0.77624124,0.42957562,2.0324616,-1.602886,0.041280236
+43,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. P6B4,2.0537436,0.53248566,0.85732526,-0.21415447,0.5404082,-0.7545627,0.48571444,1.993651,-1.5079366,0.044070017
+44,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus sp. HSISB1,1.2371244,0.12196893,1.4447129,-0.39303854,0.5568195,-0.94985807,-0.6449207,1.9369577,-2.5818784,0.04465643
+45,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp. JC8,0.6024143,0.8045225,0.5170439,0.092635706,0.41423923,-0.32160354,0.8092867,1.6503395,-0.8410528,0.041810937
+46,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter olleyae,0.9205598,0.8384586,0.019851368,0.20170642,0.4238183,-0.22211187,1.4815854,1.5233046,-0.0417192,0.043113742
+47,Archaea|Euryarchaeota|Methanobacteria|Methanobacteriales|Methanobacteriaceae|Methanobrevibacter|Methanobrevibacter sp. UBA189,0.91708213,0.832296,0.028964616,0.19686541,0.42469004,-0.22782463,1.4786366,1.5039238,-0.025287151,0.041691117
+48,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|Streptococcus lutetiensis,0.024578132,0.6092202,1.4399726,-0.13057393,0.4155137,-0.5460876,0.0006692439,1.3605286,-1.3598593,0.044443376
+49,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|||Bacteroidales bacterium UBA3856,1.7043022,0.43542555,0.54408467,-0.19685882,0.54303646,-0.7398953,0.5940137,1.6945286,-1.1005149,0.042693183
+50,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Candidatus Methanomethylophilaceae||Candidatus Methanomethylophilaceae archaeon,0.12732813,1.1602509,0.38317165,0.4251318,0.29001123,0.13512057,1.1711271,1.2144749,-0.043347836,0.040156215
+51,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|||methanogenic archaeon mixed culture ISO4-G1,0.07074907,1.243073,0.31702852,0.51125044,0.26292542,0.24832502,1.3008307,1.2189655,0.08186519,0.043367893
+52,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. RM4,0.0550641,1.0233307,1.0403045,0.12893704,0.35406503,-0.225128,0.7712641,1.2069725,-0.4357084,0.043922078
+53,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|Anaerovibrio sp.,1.0112213,0.19516161,1.119851,-0.33936024,0.54242295,-0.8817832,0.060085632,1.5150023,-1.4549166,0.04570107
+54,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. MA2016,1.0547059,0.6639354,0.6124053,-0.063306436,0.4775421,-0.54084855,0.7999872,1.3561938,-0.5562066,0.041953508
+55,Bacteria|Firmicutes|Bacilli|Lactobacillales|Streptococcaceae|Streptococcus|uncultured Streptococcus sp.,1.140322,0.101333715,1.1141196,-0.38597953,0.5627197,-0.94869924,-0.32813728,1.415845,-1.7439823,0.04164129
+56,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||Methanomassiliicoccaceae archaeon,0.9422131,0.9124356,0.031525128,0.215316,0.41725904,-0.20194304,1.5028101,1.5061667,-0.003356576,0.0445418
+57,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Anaerovibrio|uncultured Anaerovibrio sp.,0.55846065,0.27680838,1.1935418,-0.29674858,0.5034731,-0.8002217,0.0449162,1.4155817,-1.3706656,0.04319741
+58,Bacteria|Firmicutes|Clostridia|Eubacteriales|Peptostreptococcaceae|Peptostreptococcus|Peptostreptococcus sp. D1,1.6628939,0.52804756,0.03281161,-0.074391894,0.5329649,-0.6073568,1.533,1.5457034,-0.012703419,0.04358726
+59,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||uncultured Methanomassiliicoccaceae bacterium,0.34857082,1.2812991,0.03615532,0.5504491,0.28285098,0.2675981,2.08462,1.4162034,0.6684166,0.04539379
+60,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Methanomassiliicoccaceae||Methanomassiliicoccaceae archaeon UBA113,0.042722806,1.2797332,1.1716713,0.16821364,0.34280232,-0.17458868,0.7369525,2.3233857,-1.5864332,0.042934585
+61,Archaea|Euryarchaeota|Methanomicrobia|Methanomicrobiales|||methanogenic archaeon,1.8279424,0.31846488,0.12799628,-0.19662885,0.573073,-0.7697019,0.9612368,1.7354662,-0.77422947,0.04019015
+62,Archaea|Candidatus Thermoplasmatota|Thermoplasmata|Methanomassiliicoccales|Candidatus Methanomethylophilaceae|Candidatus Methanomethylophilus|Candidatus Methanomethylophilus sp.,1.828775,0.33764803,0.06401438,-0.1782783,0.57144254,-0.7497208,1.366327,1.6266041,-0.26027703,0.042452123
+63,Bacteria|Synergistetes|Synergistia|Synergistales|Synergistaceae|Pyramidobacter|Pyramidobacter sp. C12-8,0.2591563,1.1065109,0.027738098,0.580251,0.27135915,0.30889183,2.1034558,1.4051955,0.6982603,0.051176053
+64,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium sp. KNHs214,0.18475556,1.1992713,0.68364966,0.2720953,0.3300807,-0.057985395,0.64901775,0.83752644,-0.18850869,0.042793363
+65,Archaea|Euryarchaeota|Methanomicrobia|Methanosarcinales|Methanosarcinaceae||Methanosarcinaceae archaeon,1.3757459,0.28943172,0.23523642,-0.1943371,0.55827373,-0.7526108,0.46205893,1.5432954,-1.0812365,0.042087622
+66,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Haloimpatiens|Haloimpatiens massiliensis,0.077069014,0.9749149,0.9195203,0.1469203,0.3519696,-0.2050493,0.509943,0.750001,-0.240058,0.04443288
+67,Bacteria|Firmicutes|Bacilli|Bacillales|||Bacillales bacterium UBA3221,0.5487942,1.2682419,1.1894318,0.074100316,0.39551288,-0.32141256,1.3336347,2.3399525,-1.0063177,0.04734207
+68,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. khp7,0.42822474,0.32271817,1.2054622,-0.26818794,0.48637348,-0.7545614,0.14461124,1.1886084,-1.0439972,0.044579804
+69,Bacteria|Spirochaetes|Spirochaetia|Spirochaetales|Treponemataceae|Treponema|Treponema rectale,0.7272849,0.9829009,1.0395705,0.0014363974,0.4280464,-0.42661,1.1627177,1.9469674,-0.78424966,0.041907456
+70,Archaea|Candidatus Thermoplasmatota|Thermoplasmata||||methanogenic archaeon ISO4-H5,2.0814052,0.10298023,0.03474818,-0.2995595,0.62239516,-0.92195463,1.5874466,0.45656195,1.1308846,0.041234422
+71,Bacteria|Firmicutes|Negativicutes|Selenomonadales|Selenomonadaceae|Selenomonas|Selenomonas sp. ND2010,0.02222597,0.110791564,2.4970977,-0.47292027,0.4992973,-0.97221756,-0.5262367,1.6948521,-2.221089,0.04373449
+72,Bacteria|Firmicutes|Clostridia|Eubacteriales|Clostridiaceae|Clostridium|Clostridium cochlearium,0.023344412,0.8607345,1.509695,-0.041600555,0.3932066,-0.43480715,-0.119458675,1.7795858,-1.8990445,0.047144882
+73,Bacteria|Bacteroidetes|Bacteroidia|Bacteroidales|Prevotellaceae|Prevotella|Prevotella sp. FD3004,0.68869686,0.26715392,0.9395301,-0.27474347,0.5137651,-0.78850853,0.3173626,1.0722747,-0.7549121,0.0445518
