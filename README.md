@@ -58,7 +58,7 @@ Across all three datasets, models train across **20 random seeds** (`[42, 101..1
   ```bash
   python3 src/benchmark_lstm_ophelia.py
   ```
-  Compares the `nn.LSTMCell(12, 2048)` baseline (`Data/data_handling_LSTM_cell.ipynb`) against the selected $K=8$ NICHE model (`seed 116`) and updates `Data/Ophelia_LSTM_Benchmark_Summary.csv`.
+  Compares the `nn.LSTMCell(12, 2048)` (`Data/data_handling_LSTM_cell.ipynb`) and regularized `156`-parameter gLV ODE baselines against the selected $K=8$ NICHE model (`seed 116`) and updates `Data/Ophelia_LSTM_Benchmark_Summary.csv`.
 
 ### 2. Spatially Structured Hydrogel Metacommunities — Jin et al. (Fig. 2, Fig. S2)
 - **Preprocess Raw Data ($S=50$ prevalent core strains):**

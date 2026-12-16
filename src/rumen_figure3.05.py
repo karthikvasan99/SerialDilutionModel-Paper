@@ -1,22 +1,22 @@
-"""Combined Figure 3 (Rumen cross-host prediction & mechanism, 183 x 116 mm, 7 pt typography)
+"""Combined Figure 3 (Rumen cross-host prediction & mechanism, 183 x 134 mm, 9 pt typography)
 using the locked K=3 two-branch best validation-KL seed (Seed 108; German_11_26_gas2K_20Seeds.pt, dt=0.01:
-1:11 propagation tube -> 1:26 harvest bottle with +2K headspace-gas shift).
- a  PCoA (Bray-Curtis, 74 organisms), one panel per medium: measured and NICHE trajectories (P1-P6).
- b  Methanomicrobium at passages 1 and 6 across the four 5-psi cultures: measured P1, measured P6, NICHE P6.
- c  Growth-rate gain from each supplement, Theta_i . (R0_s - R0_base): 4 methanol-preferring taxa
-    below the dM = dT diagonal (dM > dT: Pyramidobacter sp. C12-8 + 3 methylotrophic/methanogenic archaea)
-    vs Methanomicrobium (-1.02 MeOH, +1.87 TMA).
- d  Host-background counterfactual in OSU 5-psi cultures (Methanomicrobium held fixed at measured OSU P1):
+1:11 propagation tube -> 1:26 harvest bottle with +2K headspace-gas shift) + 1,000 shuffled Seed-108 models.
+ a  Predicted vs measured BRRS 5-psi relative abundances across all 3 media and passages 2-6 (log-log scatter).
+ b  Mean Bray-Curtis dissimilarity by passage (P2-P6) across the three 5-psi media vs first passage,
+    OSU culture, and 2.5-97.5% band of 1,000 shuffled Seed-108 models.
+ c  Methanomicrobium at passages 1 and 6 across the four 5-psi cultures: measured P1, measured P6, NICHE P6.
+ d  Growth-rate gain from each supplement, Theta_i . (R0_s - R0_base): 4 methanol-preferring taxa
+    below the dM = dT diagonal (dM > dT) vs Methanomicrobium (-1.02 MeOH, +1.87 TMA).
+ e  Host-background counterfactual in OSU 5-psi cultures (Methanomicrobium held fixed at measured OSU P1):
     measured P6, NICHE P6 with OSU background, and NICHE P6 with non-Methanomicrobium BRRS background.
 """
 import os
 import numpy as np
 import torch
-from scipy.spatial.distance import pdist, squareform
+from scipy.stats import spearmanr, pearsonr
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PR = os.path.dirname(HERE)
@@ -35,6 +35,43 @@ def _euler_step(N0, R0_in, Th, W, al, c, DT, NS):
         N = N + DT * (N * (R @ Th.T) - al * N * N)
         R = R + DT * (-fl + fl @ W)
     return torch.clamp(N, min=0.0), torch.clamp(R, min=0.0)
+
+
+def _euler_batch(N_start, R_start, Thb, alb, W, c, DT, NS):
+    N, R = N_start.clone(), R_start.clone()
+    for _ in range(NS):
+        N = torch.clamp(N, min=0.0)
+        R = torch.clamp(R, min=0.0)
+        fl = c * R * torch.einsum('sn,snk->sk', N, Thb)
+        N = N + DT * (N * torch.einsum('sk,snk->sn', R, Thb) - alb * N * N)
+        R = R + DT * (-fl + fl @ W)
+    N, R = torch.clamp(N, min=0.0), torch.clamp(R, min=0.0)
+    bad = (~torch.isfinite(N).all(1)) | (~torch.isfinite(R).all(1))
+    if bad.any() and DT > 1e-4:
+        N_sub, R_sub = _euler_batch(N_start[bad], R_start[bad], Thb[bad], alb[bad], W, c, DT / 10.0, int(round(1.0 / (DT / 10.0))))
+        N[bad], R[bad] = N_sub, R_sub
+    return N, R
+
+
+def _roll_batch(x0, R0t, R0h, Thb, alb, W, B0, c, D_TUBE, D_HARV, EPS, DT):
+    inv_t, fresh_t = 1.0 / D_TUBE, (D_TUBE - 1.0) / D_TUBE
+    inv_h, fresh_h = 1.0 / D_HARV, (D_HARV - 1.0) / D_HARV
+    S = x0.shape[0]
+    NS = int(round(1.0 / DT))
+    N_tube = x0 * B0
+    R_tube = R0t[None].repeat(S, 1)
+    out = []
+    with torch.no_grad():
+        for ps in range(1, 6):
+            Ri_h = (R_tube * inv_h + fresh_h * R0h[None]) if ps > 1 else R0h[None].repeat(S, 1)
+            N0_h = torch.clamp(N_tube * inv_h, min=0.0) + EPS * (B0 * inv_h)
+            Nf_h, _ = _euler_batch(N0_h, Ri_h, Thb, alb, W, c, DT, NS)
+            out.append(Nf_h / (Nf_h.sum(1, keepdim=True) + 1e-12))
+            if ps < 5:
+                Ri_t = (R_tube * inv_t + fresh_t * R0t[None]) if ps > 1 else R0t[None].repeat(S, 1)
+                N0_t = torch.clamp(N_tube * inv_t, min=0.0) + EPS * (B0 * inv_t)
+                N_tube, R_tube = _euler_batch(N0_t, Ri_t, Thb, alb, W, c, DT, NS)
+    return torch.stack(out).cpu().numpy()
 
 
 def roll_seed(ck, x0, cond_idx, seed):
@@ -117,112 +154,117 @@ def main():
         'axes.spines.top': False, 'axes.spines.right': False, 'pdf.fonttype': 42,
     })
     NICHE, HI, MEOH, TMA, BRRS, OSU, GREY = '#2f7fb8', '#e67e22', '#7b5ea7', '#2a9d8f', '#c44e52', '#4d4d4d', '#bdbdbd'
-    media = [('H$_2$:CO$_2$', 0), ('H$_2$:CO$_2$ + methanol', 2), ('H$_2$:CO$_2$ + TMA', 4)]
+    BASEC = '#5c5c5c'
+    media = [('H$_2$:CO$_2$', 0, BASEC), ('+MeOH', 2, MEOH), ('+TMA', 4, TMA)]
+
+    # 1,000-shuffle null across the three 5-psi BRRS media
+    dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    M_SHUF = 1000
+    rng = np.random.default_rng(0)
+    perms = torch.as_tensor(np.array([rng.permutation(74) for _ in range(M_SHUF)]), device=dev)
+    Th_d = sp['Theta'].double().to(dev)
+    al_d = sp['alpha'].double().to(dev)
+    W_d = sp['W'].double().to(dev)
+    R0t_d = sp['R0_table'].double().to(dev)
+    R0h_d = sp['R0_harv_table'].double().to(dev)
+    B0_val, c_val = float(sp['B0']), float(sp['c'])
+    Thb, alb = Th_d[perms], al_d[perms]
+    shuf_pr = {}
+    for _, ci, _ in media:
+        x0 = torch.as_tensor(U[ci, 0], device=dev, dtype=torch.float64)[None].repeat(M_SHUF, 1)
+        shuf_pr[ci] = _roll_batch(x0, R0t_d[ci], R0h_d[ci], Thb, alb, W_d, B0_val, c_val,
+                                  float(ck['d_tube']), float(ck['d_harv']), float(ck['eps_seed']), float(ck['dt']))
 
     fig = plt.figure(figsize=(183 / 25.4, 134 / 25.4))
-    gs = fig.add_gridspec(
-        2, 6, height_ratios=[0.95, 1.05],
-        hspace=0.66, wspace=1.10, left=0.088, right=0.980, top=0.925, bottom=0.115
-    )
+    gs_top = fig.add_gridspec(1, 2, top=0.955, bottom=0.560, left=0.115, right=0.955, wspace=0.38)
+    gs = fig.add_gridspec(1, 6, top=0.425, bottom=0.110, left=0.088, right=0.980, wspace=1.10)
 
-    # ---- a: PCoA per medium (3 subplots across Row 1)
-    axa = []
-    for k, (ttl, ci) in enumerate(media):
-        ax = fig.add_subplot(gs[0, 2 * k:2 * k + 2])
-        axa.append(ax)
-        tr = [
-            ('OSU', 'data', U[ci + 6]),
-            ('OSU', 'NICHE', np.r_[U[ci + 6, :1], E[ci + 6]]),
-            ('BRRS', 'data', U[ci]),
-            ('BRRS', 'NICHE', np.r_[U[ci, :1], E[ci]]),
-        ]
-        X = np.concatenate([t[2] for t in tr], 0)
-        D = squareform(pdist(X, 'braycurtis'))
-        n = len(D)
-        J = np.eye(n) - 1.0 / n
-        B = -0.5 * J @ (D ** 2) @ J
-        w, V = np.linalg.eigh(B)
-        o_idx = np.argsort(w)[::-1]
-        w, V = w[o_idx], V[:, o_idx]
-        pos = w[w > 0].sum()
-        Y = V[:, :2] * np.sqrt(np.maximum(w[:2], 0.0))
-        for j, (cow, kind, _) in enumerate(tr):
-            P = Y[6 * j:6 * j + 6]
-            col = BRRS if cow == 'BRRS' else OSU
-            if kind == 'data':
-                ax.plot(P[:, 0], P[:, 1], color=col, lw=1.0, zorder=2)
-                ax.scatter(P[:, 0], P[:, 1], s=12, color=col, edgecolor='white', lw=0.3, zorder=4)
-                for t_i, lab in ((0, 'P1'), (5, 'P6')):
-                    ax.text(P[t_i, 0], P[t_i, 1], ' ' + lab, fontsize=6.8, color=col, va='center', ha='left')
-            else:
-                ax.plot(P[:, 0], P[:, 1], color=col, lw=1.0, ls=(0, (3, 2)), zorder=2)
-                ax.scatter(P[1:, 0], P[1:, 1], s=10, facecolor='white', edgecolor=col, lw=0.75, zorder=3)
-        ax.axhline(0, color='#ededed', lw=0.5, zorder=0)
-        ax.axvline(0, color='#ededed', lw=0.5, zorder=0)
-        ax.set_xlabel(f'PCo1 ({100 * w[0] / pos:.0f}%)', labelpad=1.5, fontsize=8.5)
-        ax.set_ylabel(f'PCo2 ({100 * w[1] / pos:.0f}%)', labelpad=1.5, fontsize=8.5)
-        ax.set_title(ttl, fontsize=8.8, pad=4)
-        ax.tick_params(labelsize=7.8)
+    # ---- a: Overall BRRS 5-psi relative abundance parity (all 3 media, P2-P6; mirrors Fig. 2b)
+    ax_p = fig.add_subplot(gs_top[0, 0])
+    for lbl, ci, col in media:
+        xt = U[ci, 1:].ravel()
+        xn = E[ci].ravel()
+        ok = (xt > 1e-3) & (xn > 1e-3)
+        ax_p.scatter(xt[ok], xn[ok], s=6, color=col, alpha=0.45, edgecolor='none', rasterized=True, label=lbl)
+    lo, hi = 1e-3, 1.0
+    ax_p.plot([lo, hi], [lo, hi], ls=(0, (3, 2)), color='#9a9a9a', lw=0.8)
+    ax_p.set_xscale('log'); ax_p.set_yscale('log'); ax_p.set_xlim(lo, hi); ax_p.set_ylim(lo, hi); ax_p.set_box_aspect(1)
+    ax_p.set_xticks([1e-3, 1e-2, 1e-1, 1]); ax_p.set_yticks([1e-3, 1e-2, 1e-1, 1]); ax_p.tick_params(labelsize=8.0)
+    ax_p.set_xlabel('Measured rel. abundance', labelpad=1.5, fontsize=9.0)
+    ax_p.set_ylabel('Predicted rel. abundance', labelpad=1.5, fontsize=9.0)
+    X_t = U[[0, 2, 4], 1:].reshape(-1)
+    X_n = E[[0, 2, 4]].reshape(-1)
+    r_log = pearsonr(np.log10(X_t + 0.01), np.log10(X_n + 0.01))[0]
+    r_lin = pearsonr(X_t, X_n)[0]
+    rho_all = spearmanr(X_t, X_n).statistic
+    ax_p.text(0.04, 0.96, f'r$_{{\\log}}$ = {r_log:.2f}, ρ = {rho_all:.2f}\nr$_{{\\mathrm{{lin}}}}$ = {r_lin:.2f} (P < 0.001)',
+              transform=ax_p.transAxes, va='top', ha='left', fontsize=7.6, color='#2b2b2b')
+    ax_p.legend(frameon=False, fontsize=7.0, loc='lower right', handletextpad=0.2, markerscale=1.4, borderpad=0.2)
 
-    h_a = [
-        Line2D([], [], color=BRRS, marker='o', ms=3.5, lw=1.0, label='BRRS, measured'),
-        Line2D([], [], color=BRRS, marker='o', mfc='white', ms=3.5, lw=1.0, ls=(0, (3, 2)), label='BRRS, NICHE prediction'),
-        Line2D([], [], color=OSU, marker='o', ms=3.5, lw=1.0, label='OSU, measured'),
-        Line2D([], [], color=OSU, marker='o', mfc='white', ms=3.5, lw=1.0, ls=(0, (3, 2)), label='OSU, NICHE fit'),
-    ]
-    axa[1].legend(
-        handles=h_a, frameon=False, fontsize=7.4, ncol=4,
-        loc='upper center', bbox_to_anchor=(0.5, -0.34), columnspacing=1.1, handlelength=1.8
-    )
+    # ---- b: Mean Bray-Curtis dissimilarity by passage across the 3 5-psi media (mirrors Fig. 2c)
+    ax_bc = fig.add_subplot(gs_top[0, 1])
+    bc_fn = lambda a, b: 1.0 - np.minimum(a, b).sum(-1)
+    px = np.arange(2, 7)
+    n_by_p = np.mean([bc_fn(E[ci], U[ci, 1:]) for _, ci, _ in media], axis=0)
+    fp_by_p = np.mean([bc_fn(np.repeat(U[ci, :1], 5, 0), U[ci, 1:]) for _, ci, _ in media], axis=0)
+    osu_by_p = np.mean([bc_fn(U[ci + 6, 1:], U[ci, 1:]) for _, ci, _ in media], axis=0)
+    sh_by_p = np.mean([bc_fn(shuf_pr[ci], U[ci, 1:][:, None, :]) for _, ci, _ in media], axis=0)  # (5, 1000)
+    pval_bc = ((sh_by_p.mean(0) <= n_by_p.mean()).sum() + 1) / (M_SHUF + 1)
+    print(f'Mean 5-psi BC by passage: NICHE={n_by_p.mean():.3f} (P={pval_bc:.3f}) vs FP={fp_by_p.mean():.3f}, OSU={osu_by_p.mean():.3f}')
 
-    # ---- b: Methanomicrobium P1 and P6 across 4 cultures (gs[1, 0:2])
-    bx = fig.add_subplot(gs[1, 0:2])
-    cults_b = [('BRRS\nMeOH', 2, MEOH), ('BRRS\nTMA', 4, TMA), ('OSU\nMeOH', 8, MEOH), ('OSU\nTMA', 10, TMA)]
-    xs_b = np.arange(4)
-    wb = 0.25
+    ax_bc.fill_between(px, np.percentile(sh_by_p, 2.5, 1), np.percentile(sh_by_p, 97.5, 1), color='#e3e3e3', lw=0)
+    ax_bc.plot(px, fp_by_p, color='#9a9a9a', ls=(0, (3, 2)), marker='o', ms=2.6, lw=1.0)
+    ax_bc.plot(px, osu_by_p, color='#5c5c5c', ls=(0, (1, 1.2)), marker='s', ms=2.5, lw=1.0)
+    ax_bc.plot(px, n_by_p, color=NICHE, ls='-', marker='o', ms=3.4, lw=1.6)
+    ax_bc.text(6.16, float(np.percentile(sh_by_p, 55, 1)[-1]), 'shuffled', color='#8a8a8a', fontsize=7.6, va='center')
+    ax_bc.text(6.16, float(fp_by_p[-1]) + 0.018, 'first passage', color='#8a8a8a', fontsize=7.6, va='center')
+    ax_bc.text(6.16, float(osu_by_p[-1]) - 0.015, 'OSU culture', color='#4d4d4d', fontsize=7.6, va='center')
+    ax_bc.text(6.16, float(n_by_p[-1]) - 0.010, f'NICHE\n(P = {pval_bc:.3f})', color=NICHE, fontsize=7.6, va='center')
+    ax_bc.set_xlim(1.75, 7.65); ax_bc.set_xticks(px); ax_bc.set_ylim(0.25, 0.92)
+    ax_bc.tick_params(labelsize=8.0)
+    ax_bc.set_xlabel('Passage', labelpad=1.5, fontsize=9.0)
+    ax_bc.set_ylabel('Bray–Curtis dissim.', labelpad=1.5, fontsize=9.0)
+
+    # ---- c: Linear change (P6 - P1) in BRRS Methanomicrobium (gs[0, 0:2])
+    bx = fig.add_subplot(gs[0, 0:2])
+    cults_b = [('BRRS\n+MeOH', 2, MEOH), ('BRRS\n+TMA', 4, TMA)]
+    xs_b = np.arange(2)
+    wb = 0.28
+    bx.axhline(0, color='#888888', lw=0.7, zorder=1)
     for i, (_, ci, col) in enumerate(cults_b):
         p1, p6, pn = 100 * U[ci, 0, 0], 100 * U[ci, -1, 0], 100 * E[ci, -1, 0]
-        bx.bar(xs_b[i] - wb, p1, wb, color='#c9c9c9')
-        bx.bar(xs_b[i], p6, wb, color=col)
-        bx.bar(xs_b[i] + wb, pn, wb, facecolor='white', edgecolor=col, lw=0.85, hatch='////')
-        for xo, v in ((-wb, p1), (0, p6), (wb, pn)):
-            c_ = '#4d4d4d' if xo < 0 else col
-            if v < 0.01:
-                bx.plot([xs_b[i] + xo - wb / 2, xs_b[i] + xo + wb / 2], [0.3, 0.3], color=c_, lw=1.1, solid_capstyle='butt')
-                bx.text(xs_b[i] + xo, 1.6, 'n.d.', rotation=90, ha='center', va='bottom', fontsize=5.5, color=c_)
-            else:
-                bx.text(xs_b[i] + xo, v + 0.9, f'{v:.1f}' if v < 10 else f'{v:.0f}',
-                        ha='center', va='bottom', fontsize=5.3, color=c_)
-    bx.axvline(1.5, color='#d0d0d0', lw=0.6)
-    bx.set_xticks(xs_b); bx.set_xticklabels([c[0] for c in cults_b], fontsize=7.6)
-    bx.set_ylim(0, 64); bx.tick_params(axis='y', labelsize=7.8)
-    bx.set_ylabel('$\\it{Methanomicrobium}$, %', fontsize=8.8)
+        dm, dp = p6 - p1, pn - p1
+        bx.bar(xs_b[i] - wb * 0.56, dm, wb, color=col, zorder=3)
+        bx.bar(xs_b[i] + wb * 0.56, dp, wb, facecolor='white', edgecolor=col, lw=0.9, hatch='////', zorder=3)
+        for xo, v in ((-wb * 0.56, dm), (wb * 0.56, dp)):
+            va_ = 'bottom' if v >= 0 else 'top'
+            dy_ = 0.8 if v >= 0 else -0.9
+            bx.text(xs_b[i] + xo, v + dy_, f'{v:+.1f}', ha='center', va=va_, fontsize=6.6, color=col)
+    bx.axvline(0.5, color='#d0d0d0', lw=0.6)
+    bx.set_xticks(xs_b); bx.set_xticklabels([c[0] for c in cults_b], fontsize=8.0)
+    bx.set_xlim(-0.55, 1.55); bx.set_ylim(-17.5, 29.0); bx.tick_params(axis='y', labelsize=7.8)
+    bx.set_ylabel('$\\Delta\\,\\it{Methanomicrobium}$ (% pts)', fontsize=8.8)
+    bx.set_title('BRRS prediction ($P_6 - P_1$)', fontsize=8.5, pad=4)
     hd_b = [
-        plt.Rectangle((0, 0), 1, 1, color='#c9c9c9'),
         plt.Rectangle((0, 0), 1, 1, color='#6f6f6f'),
         plt.Rectangle((0, 0), 1, 1, facecolor='white', edgecolor='#6f6f6f', lw=0.85, hatch='////'),
     ]
-    bx.legend(hd_b, ['P1, meas.', 'P6, meas.', 'P6, NICHE'],
-              frameon=False, fontsize=6.6, loc='upper left', handlelength=1.0, handleheight=0.9, borderaxespad=0.1)
+    bx.legend(hd_b, ['meas.', 'NICHE'],
+              frameon=False, fontsize=7.0, loc='upper left', handlelength=1.0, handleheight=0.85, borderaxespad=0.2)
 
-    # ---- c: Best-seed growth-rate gains dT vs dM (gs[1, 2:4])
-    cx = fig.add_subplot(gs[1, 2:4])
+    # ---- d: Best-seed growth-rate gains dT vs dM (gs[0, 2:4])
+    cx = fig.add_subplot(gs[0, 2:4])
     cx.fill_between([-0.35, 1.35], -0.35, [-0.35, 1.35], color=MEOH, alpha=0.09, lw=0)
     cx.plot([-0.35, 1.35], [-0.35, 1.35], color=HI, ls=(0, (3, 2)), lw=0.8, zorder=1)
     cx.axhline(0, color='#ededed', lw=0.5, zorder=0); cx.axvline(0, color='#ededed', lw=0.5, zorder=0)
     cx.scatter(dM[other], dT[other], s=10, color=GREY, edgecolor='white', lw=0.25, zorder=2)
     cx.scatter(dM[pref_m], dT[pref_m], s=18, color=MEOH, alpha=0.92, edgecolor='white', lw=0.3, zorder=3)
     cx.scatter(dM[0], dT[0], s=28, color=HI, edgecolor='white', lw=0.4, zorder=4)
-    # Highlight Pyramidobacter sp. C12-8 (idx 63)
-    cx.scatter(dM[63], dT[63], s=22, color=MEOH, edgecolor='#2b2b2b', lw=0.5, zorder=4)
     cx.annotate('$\\it{Methanomicrobium}$', (dM[0], dT[0]), xytext=(-0.48, 2.13),
                 ha='center', fontsize=6.8, color=HI,
                 arrowprops=dict(arrowstyle='-', color=HI, lw=0.5, shrinkA=0, shrinkB=2.5))
-    cx.annotate('$\\it{Pyramidobacter}$\n(33.5% BRRS P1)', (dM[63], dT[63]), xytext=(-0.65, 0.24),
-                ha='center', fontsize=6.4, color=MEOH,
-                arrowprops=dict(arrowstyle='-', color=MEOH, lw=0.5, shrinkA=0, shrinkB=2.5))
-    cx.text(1.28, -0.28, f'$\\Delta g_{{\\mathrm{{MeOH}}}} > \\Delta g_{{\\mathrm{{TMA}}}}$\n({int(pref_m.sum())} taxa)',
-            fontsize=6.4, color=MEOH, ha='right', va='bottom')
+    cx.text(1.28, -0.28, f'$\\Delta g_{{\\mathrm{{MeOH}}}} > \\Delta g_{{\\mathrm{{TMA}}}}$\n({int(pref_m.sum())} taxa; 34.0% BRRS P1)',
+            fontsize=6.2, color=MEOH, ha='right', va='bottom')
     cx.set_xlim(-1.55, 1.35); cx.set_ylim(-0.35, 2.40); cx.set_box_aspect(1)
     cx.set_xticks([-1, 0, 1]); cx.set_yticks([0, 1, 2])
     cx.tick_params(labelsize=7.8)
@@ -230,8 +272,8 @@ def main():
     cx.set_ylabel('Gain from TMA ($\\Delta g_{\\mathrm{TMA}}$)', labelpad=1.5, fontsize=8.5)
     cx.set_title('supplement growth gains', fontsize=8.5, pad=4)
 
-    # ---- d: Host-background counterfactual swaps (gs[1, 4:6])
-    dx = fig.add_subplot(gs[1, 4:6])
+    # ---- e: Host-background counterfactual swaps (gs[0, 4:6])
+    dx = fig.add_subplot(gs[0, 4:6])
     groups = [
         ('OSU\n+MeOH', MEOH, 100 * U[8, 0, 0], 100 * U[8, -1, 0], osu_m_base, osu_m_brrs),
         ('OSU\n+TMA',  TMA,  100 * U[10, 0, 0], 100 * U[10, -1, 0], osu_t_base, osu_t_brrs),
@@ -263,10 +305,11 @@ def main():
 
     fig.canvas.draw()
     labels_pos = (
-        ('a', axa[0], 0.068, 0.015),
-        ('b', bx, 0.068, 0.025),
-        ('c', cx, 0.068, 0.025),
-        ('d', dx, 0.068, 0.025),
+        ('a', ax_p, 0.068, 0.015),
+        ('b', ax_bc, 0.068, 0.015),
+        ('c', bx, 0.068, 0.025),
+        ('d', cx, 0.068, 0.025),
+        ('e', dx, 0.068, 0.025),
     )
     for lab, ax_, dxl, dy in labels_pos:
         bb = ax_.get_position()

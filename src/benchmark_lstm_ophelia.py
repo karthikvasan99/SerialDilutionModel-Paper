@@ -1,7 +1,8 @@
 """
 Reproduce the Baranwal et al. (2022) autoregressive LSTM baseline
-(Data/data_handling_LSTM_cell.ipynb) on the identical 102/73 Venturelli et al.
-split and compare against the selected K=8 Physical Neural ODE with explicit
+(Data/data_handling_LSTM_cell.ipynb) and a matched 156-parameter generalized
+Lotka-Volterra (gLV) ODE baseline on the identical 102/73 Venturelli et al.
+split, and compare against the selected K=8 Physical Neural ODE with explicit
 24-hour 1:20 serial dilution transfers (Data/Ophelia_DualTheta_MultiRun_20Seeds_K8.pt, best seed 116).
 
 Saves: Data/Ophelia_LSTM_Benchmark_Summary.csv
@@ -9,8 +10,10 @@ Saves: Data/Ophelia_LSTM_Benchmark_Summary.csv
 
 import os
 import sys
+import multiprocessing as mp
 import random
 import timeit
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import scipy.io
 import pandas as pd
@@ -23,9 +26,107 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 sys.path.insert(0, SCRIPT_DIR)
 
-from search_ophelia_heldout_kl import OpheliaByproductODE
+from search_ophelia_heldout_kl import OpheliaByproductODE, compute_gkl_loss
 
 device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
+
+
+class GLVODE(nn.Module):
+    """156-parameter generalized Lotka-Volterra ODE under explicit 24h 1:20 transfers."""
+
+    def __init__(self, N=12, dilution_factor=20.0):
+        super().__init__()
+        self.N = N
+        self.dil = float(dilution_factor)
+        self.r = nn.Parameter(torch.ones(N) * 0.5)
+        self.A = nn.Parameter(torch.randn(N, N) * 0.05 - torch.eye(N) * 0.5)
+
+    def _step12(self, N_start, dt=0.01, n_steps=100):
+        N = N_start
+        At = self.A.t()
+        for _ in range(n_steps):
+            N = torch.clamp(N, min=0.0)
+            dN = N * (self.r + torch.matmul(N, At))
+            N = torch.clamp(N + dt * dN, min=0.0)
+        return N
+
+    def forward(self, N0, dt=0.01, tf_targets=None, tf_ratio=0.0):
+        n_steps = int(round(1.0 / dt))
+        inv_D = 1.0 / self.dil
+
+        def blend(Np, idx):
+            if tf_ratio > 0.0 and tf_targets is not None:
+                return tf_ratio * tf_targets[:, idx, :] + (1.0 - tf_ratio) * Np
+            return Np
+
+        n12 = self._step12(N0, dt, n_steps)
+        n24 = self._step12(blend(n12, 1), dt, n_steps)
+        n36 = self._step12(blend(n24, 2) * inv_D, dt, n_steps)
+        n48 = self._step12(blend(n36, 3), dt, n_steps)
+        n60 = self._step12(blend(n48, 4) * inv_D, dt, n_steps)
+        return torch.stack([N0, n12, n24, n36, n48, n60], dim=1)
+
+
+def _glv_cv_job(args):
+    l2, fold_idx, tr_np, va_np = args
+    torch.set_num_threads(1)
+    tr_d = torch.tensor(tr_np, dtype=torch.float32)
+    va_d = torch.tensor(va_np, dtype=torch.float32)
+    torch.manual_seed(42 + fold_idx * 10)
+    model = GLVODE()
+    opt = optim.Adam(model.parameters(), lr=0.020)
+    best_l, best_sd = float('inf'), {k: v.clone() for k, v in model.state_dict().items()}
+    for ep in range(1, 401):
+        tf = max(0.0, 1.0 - ep / 300.0)
+        opt.zero_grad()
+        pr = model(tr_d[:, 0], 0.01, tr_d, tf)
+        loss = compute_gkl_loss(pr, tr_d, eps=1e-6) + l2 * torch.sum(model.A ** 2)
+        if not torch.isfinite(loss):
+            break
+        if tf == 0.0 and loss.item() < best_l:
+            best_l = float(loss.item())
+            best_sd = {k: v.clone() for k, v in model.state_dict().items()}
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+    model.load_state_dict(best_sd)
+    model.eval()
+    with torch.no_grad():
+        vp = model(va_d[:, 0], 0.01).numpy()
+        vt = va_d.numpy()
+        rt = vt[:, 1:] / (vt[:, 1:].sum(-1, keepdims=True) + 1e-8)
+        rp = vp[:, 1:] / (vp[:, 1:].sum(-1, keepdims=True) + 1e-8)
+        kl = float(np.mean(np.sum(np.where(rt > 1e-8, rt * np.log(np.clip(rt, 1e-8, 1.0) / np.clip(rp, 1e-6, 1.0)), 0.0), axis=-1)))
+    return l2, fold_idx, kl
+
+
+def _glv_seed_job(args):
+    seed, l2, tr_np, te_np = args
+    torch.set_num_threads(1)
+    tr_d = torch.tensor(tr_np, dtype=torch.float32)
+    te_d = torch.tensor(te_np, dtype=torch.float32)
+    torch.manual_seed(seed)
+    model = GLVODE()
+    opt = optim.Adam(model.parameters(), lr=0.020)
+    best_l, best_sd = float('inf'), {k: v.clone() for k, v in model.state_dict().items()}
+    for ep in range(1, 601):
+        tf = max(0.0, 1.0 - ep / 450.0)
+        opt.zero_grad()
+        pr = model(tr_d[:, 0], 0.01, tr_d, tf)
+        loss = compute_gkl_loss(pr, tr_d, eps=1e-6) + l2 * torch.sum(model.A ** 2)
+        if not torch.isfinite(loss):
+            break
+        if tf == 0.0 and loss.item() < best_l:
+            best_l = float(loss.item())
+            best_sd = {k: v.clone() for k, v in model.state_dict().items()}
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+    model.load_state_dict(best_sd)
+    model.eval()
+    with torch.no_grad():
+        pr_te = model(te_d[:, 0], 0.01).numpy()
+    return seed, best_l, pr_te
 
 
 class LSTMModel(nn.Module):
@@ -199,6 +300,34 @@ def main():
 
     print(f"LSTM training complete in {timeit.default_timer() - start:.1f}s ({n_params_lstm:,} params)", flush=True)
 
+    # Reproduce 156-param gLV baseline (5-fold CV for L2 regularization, then 20 seeds -> best training GKL)
+    train_glv = np.nan_to_num(train_data_raw, nan=0.0)
+    test_glv = np.nan_to_num(test_data_raw, nan=0.0)
+    rng = np.random.RandomState(42)
+    folds = np.array_split(rng.permutation(len(train_glv)), 5)
+    l2_grid = [0.0, 1e-4, 1e-3, 1e-2, 1e-1]
+    cv_jobs = [
+        (l2, f, train_glv[np.concatenate([folds[i] for i in range(5) if i != f])], train_glv[folds[f]])
+        for l2 in l2_grid for f in range(5)
+    ]
+    cv_res = {l2: [] for l2 in l2_grid}
+    mp_ctx = mp.get_context('spawn')
+    with ProcessPoolExecutor(max_workers=min(12, os.cpu_count() or 4), mp_context=mp_ctx) as ex:
+        for l2, _, kl in ex.map(_glv_cv_job, cv_jobs):
+            cv_res[l2].append(kl)
+    best_l2_glv = min(l2_grid, key=lambda l2: np.mean(cv_res[l2]))
+    print(f"gLV 5-fold CV selected lambda_A = {best_l2_glv:g} (val KL = {np.mean(cv_res[best_l2_glv]):.4f})", flush=True)
+
+    glv_seeds = [42] + list(range(101, 120))
+    glv_losses, glv_preds = {}, {}
+    with ProcessPoolExecutor(max_workers=min(12, os.cpu_count() or 4), mp_context=mp_ctx) as ex:
+        for s, bl, pt in ex.map(_glv_seed_job, [(s, best_l2_glv, train_glv, test_glv) for s in glv_seeds]):
+            glv_losses[s] = bl
+            glv_preds[s] = pt
+    best_glv_seed = min(glv_seeds, key=lambda s: glv_losses[s])
+    glv_test_od = glv_preds[best_glv_seed]
+    print(f"gLV 20-seed selected seed {best_glv_seed} (min open-loop GKL = {glv_losses[best_glv_seed]:.4f})", flush=True)
+
     # Load locked Neural ODE best seed (K=8, best open-loop training GKL seed, c_w=0.80, explicit 24h 1:20 dilution, dt=0.01)
     ckpt = torch.load(os.path.join(PROJECT_ROOT, 'Data', 'Ophelia_DualTheta_MultiRun_20Seeds_K8.pt'), map_location='cpu', weights_only=False)
     ode_model = OpheliaByproductODE(
@@ -212,6 +341,7 @@ def main():
 
     rows = [
         compute_metrics(f"Physical Neural ODE (K={ckpt['K']}, seed {best_seed})", test_data_raw, ode_test_od, train_data_raw, n_params_ode),
+        compute_metrics(f"gLV (156, seed {best_glv_seed})", test_data_raw, glv_test_od, train_data_raw, 156),
         compute_metrics('LSTM (Baranwal et al. 2022)', test_data_raw, lstm_test_od, train_data_raw, n_params_lstm),
     ]
     df_out = pd.DataFrame(rows)

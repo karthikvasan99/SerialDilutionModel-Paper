@@ -177,28 +177,27 @@ def main():
         else:
             ax.set_yticklabels([])
 
-    # ---- Row 2 d: Overall relative abundance parity
+    # ---- Row 2 d: 1,000-shuffle null distribution for overall relative abundance parity (log10 + 1%)
     dx = fig.add_subplot(gs[1, 0])
-    for (_, ci), col, lbl in zip(media, (BASEC, MEOH, TMA), ('H$_2$:CO$_2$', '+MeOH', '+TMA')):
-        xt = U[ci, 1:].ravel()
-        xn = E[ci].ravel()
-        ok = (xt > 1e-3) & (xn > 1e-3)
-        dx.scatter(xt[ok], xn[ok], s=6, color=col, alpha=0.45, edgecolor='none', rasterized=True, label=lbl)
-    lo, hi = 1e-3, 1.0
-    dx.plot([lo, hi], [lo, hi], ls=(0, (3, 2)), color='#9a9a9a', lw=0.8)
-    dx.set_xscale('log'); dx.set_yscale('log'); dx.set_xlim(lo, hi); dx.set_ylim(lo, hi); dx.set_aspect('equal')
-    dx.set_xticks([1e-3, 1e-2, 1e-1, 1]); dx.set_yticks([1e-3, 1e-2, 1e-1, 1]); dx.tick_params(labelsize=8.0)
-    dx.set_xlabel('Measured rel. abund.', labelpad=1.5, fontsize=9.0); dx.set_ylabel('Predicted rel. abund.', labelpad=1.5, fontsize=9.0)
-    plog_s = 'P < 0.001' if p_rlog < 0.001 else f'P = {p_rlog:.3f}'
-    plin_s = 'P < 0.001' if p_rlin < 0.001 else f'P = {p_rlin:.3f}'
-    dx.text(0.04, 0.97, f'r$_{{\\log}}$ = {r_log:.2f} ({plog_s})\nr$_{{\\mathrm{{lin}}}}$ = {r_lin:.2f} ({plin_s})',
-            transform=dx.transAxes, va='top', fontsize=7.0, color='#2b2b2b')
-    ins_d = dx.inset_axes([0.56, 0.09, 0.40, 0.25])
-    ins_d.hist(r_shuf_log, bins=np.linspace(0.35, 0.80, 22), color='#cfcfcf', edgecolor='white', lw=0.3)
-    ins_d.axvline(r_log, color=NICHE, lw=1.3)
-    ins_d.set_yticks([]); ins_d.spines['left'].set_visible(False)
-    ins_d.set_xticks([0.4, 0.6, 0.8]); ins_d.tick_params(labelsize=6.2, length=1.5)
-    ins_d.set_title('shuf r$_{log}$', fontsize=6.4, pad=1, color='#666'); ins_d.patch.set_alpha(0)
+    X_fp = np.repeat(U[[0, 2, 4], :1], 5, 1).reshape(-1)
+    X_osu = U[[6, 8, 10], 1:].reshape(-1)
+    r_fp_log = float(np.corrcoef(L1(X_fp), L1(X_t))[0, 1])
+    r_osu_log = float(np.corrcoef(L1(X_osu), L1(X_t))[0, 1])
+    bins_d = np.linspace(0.32, 0.84, 24)
+    med_d = float(np.median(r_shuf_log))
+    dx.hist(r_shuf_log, bins=bins_d, color='#b8cde0', edgecolor='white', lw=0.3, alpha=0.88,
+            label=f'shuffled (med. {med_d:.2f})')
+    ymax_d = 165
+    dx.vlines(r_log, 0, ymax_d, color=NICHE, lw=1.7,
+              label=f'NICHE ({r_log:.2f}, P < 0.001)')
+    dx.vlines(r_fp_log, 0, ymax_d, color='#9a9a9a', lw=1.2, ls=(0, (3, 2)),
+              label=f'first passage ({r_fp_log:.2f})')
+    dx.vlines(r_osu_log, 0, ymax_d, color='#4d4d4d', lw=1.2, ls=(0, (1.5, 1.2)),
+              label=f'OSU culture ({r_osu_log:.2f})')
+    dx.set_xlim(0.32, 0.84); dx.set_ylim(0, 315); dx.tick_params(labelsize=8.0)
+    dx.set_xlabel('Parity r (log$_{10}$ scale)', labelpad=1.5, fontsize=9.0)
+    dx.set_ylabel('Shuffled models (of 1,000)', labelpad=1.5, fontsize=9.0)
+    dx.legend(frameon=False, fontsize=6.2, loc='upper left', handlelength=1.2)
 
     # ---- Row 2 e: Enrichment ratio at eps = 1%
     ex = fig.add_subplot(gs[1, 1])
