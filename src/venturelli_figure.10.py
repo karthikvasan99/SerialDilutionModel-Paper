@@ -43,9 +43,9 @@ def fitband(axx, xv, yv):
     axx.plot(xl, yl_, color='#7a7a7a', lw=0.8, ls=(0, (3, 2)), zorder=2)
 
 
-def rollout_shuffles_batched(X0_bc, Theta_b, W, alpha_b, R0, c, dt=0.01, dil=20.0):
+def rollout_shuffles_batched(X0_bc, Theta_b, W, alpha_b, mort_b, R0, c, dt=0.01, dil=20.0):
     """Batched 60h rollout with 24h 1:20 transfers for M shuffles simultaneously.
-    X0_bc: (M, B, 12), Theta_b: (M, 12, K), W: (K, K), alpha_b: (M, 12), R0: (K,)
+    X0_bc: (M, B, 12), Theta_b: (M, 12, K), W: (K, K), alpha_b: (M, 12), mort_b: (M, 12), R0: (K,)
     Returns (M, B, 5, 12) for t in {12, 24, 36, 48, 60} h.
     """
     M, B, _ = X0_bc.shape
@@ -58,7 +58,7 @@ def rollout_shuffles_batched(X0_bc, Theta_b, W, alpha_b, R0, c, dt=0.01, dil=20.
         for _ in range(n_steps):
             N = torch.clamp(N, min=0.0)
             R = torch.clamp(R, min=0.0)
-            g = torch.einsum('mbk,mnk->mbn', R, Theta_b)
+            g = torch.einsum('mbk,mnk->mbn', R, Theta_b) - mort_b[:, None, :]
             dN = N * g - alpha_b[:, None, :] * (N * N)
             fl = c * R * torch.einsum('mbn,mnk->mbk', N, Theta_b)
             dR = -fl + torch.matmul(fl, W)
@@ -79,8 +79,8 @@ def main():
     train = load_mat('train_data.mat', 'train_data')
     ck = torch.load(os.path.join(PR, 'Data', 'Ophelia_DualTheta_MultiRun_20Seeds_K8.pt'),
                     map_location='cpu', weights_only=False)
-    best_seed = ck['best_seed']
-    pred = ck['seed_test_preds'][best_seed].numpy().astype(float)
+    seeds = ck['seeds']
+    pred = ck['ensemble_test_preds'].numpy().astype(float)
 
     rel = lambda A: A / np.clip(A.sum(-1, keepdims=True), 1e-12, None)
     sim = lambda P, Q: np.minimum(P, Q).sum(-1)
@@ -92,13 +92,13 @@ def main():
     r_all = float(np.corrcoef(Pt.ravel(), Mt.ravel())[0, 1])
     r_pres = float(np.corrcoef(Pt[pres3], Mt[pres3])[0, 1])
     rho_pres = float(spearmanr(Pt[pres3], Mt[pres3])[0])
-    print(f'Best seed {best_seed} | r_all={r_all:.4f} | r_pres={r_pres:.4f} | rho_pres={rho_pres:.4f}')
+    print(f'20-seed ensemble mean | r_all={r_all:.4f} | r_pres={r_pres:.4f} | rho_pres={rho_pres:.4f}')
 
     Sn = sim(rel(Pt), rel(Mt))
     S0 = sim(np.repeat(rel(test[:, :1]), 5, 1), rel(Mt))
     St = sim(rel(rel(train[:, 1:]).mean(0)[None] * present[:, None, :]), rel(Mt))
 
-    # 300 batched shuffles of the selected best-seed model
+    # 300 batched shuffles of the 20-seed ensemble (same permutation pi applied to all 20 seeds)
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     M_SHUF = 300
     rng = np.random.default_rng(0)
@@ -106,14 +106,17 @@ def main():
     X0_bc = torch.tensor(test[:, 0, :], dtype=torch.float32, device=dev)[None].expand(M_SHUF, -1, -1)
 
     model = OpheliaByproductODE(K=ck['K'], max_crossfeed=ck['c_w'], dilution_factor=ck['dilution_factor']).to(dev)
+    ens_shuf_acc = None
     with torch.no_grad():
-        model.load_state_dict({k: v.to(dev) for k, v in ck['seed_states'][best_seed].items()})
-        Theta, W, alpha, R0, c = model.get_params()
-        Theta_b = Theta[perms]       # (M, 12, K)
-        alpha_b = alpha[perms]       # (M, 12)
-        out = rollout_shuffles_batched(X0_bc, Theta_b, W, alpha_b, R0, c,
-                                       dt=ck['dt'], dil=ck['dilution_factor'])
-        ens_shuf = out.cpu().numpy().astype(np.float64)
+        for s in seeds:
+            model.load_state_dict({k: v.to(dev) for k, v in ck['seed_states'][s].items()})
+            Theta, W, alpha, R0, c = model.get_params()
+            mort = model.get_mort()
+            out = rollout_shuffles_batched(X0_bc, Theta[perms], W, alpha[perms], mort[perms], R0, c,
+                                           dt=ck['dt'], dil=ck['dilution_factor'])
+            out_np = out.cpu().numpy().astype(np.float64)
+            ens_shuf_acc = out_np if ens_shuf_acc is None else ens_shuf_acc + out_np
+    ens_shuf = ens_shuf_acc / len(seeds)
     Dnull = 1.0 - sim(rel(ens_shuf), rel(Mt)[None]).mean(1)
 
     # ---- Figure styling: 183 x 65 mm (1x4 horizontal row matching schematic width 183 mm and ~9 pt paper_main_02 visual scale)

@@ -1,14 +1,12 @@
 """Combined Figure 3 (Rumen cross-host prediction & mechanism, 183 x 134 mm, 9 pt typography)
-using the locked K=3 two-branch best validation-KL seed (Seed 108; German_11_26_gas2K_20Seeds.pt, dt=0.01:
-1:11 propagation tube -> 1:26 harvest bottle with +2K headspace-gas shift) + 1,000 shuffled Seed-108 models.
+using the locked K=3 two-branch 20-seed ensemble mean (German_11_26_gas2K_20Seeds.pt, dt=0.01:
+1:11 propagation tube -> 1:26 harvest bottle with +2K headspace-gas shift) + 300 shuffled 20-seed ensembles.
  a  Predicted vs measured BRRS 5-psi relative abundances across all 3 media and passages 2-6 (log-log scatter).
- b  Mean Bray-Curtis dissimilarity by passage (P2-P6) across the three 5-psi media vs first passage,
-    OSU culture, and 2.5-97.5% band of 1,000 shuffled Seed-108 models.
- c  Methanomicrobium at passages 1 and 6 across the four 5-psi cultures: measured P1, measured P6, NICHE P6.
- d  Growth-rate gain from each supplement, Theta_i . (R0_s - R0_base): 4 methanol-preferring taxa
-    below the dM = dT diagonal (dM > dT) vs Methanomicrobium (-1.02 MeOH, +1.87 TMA).
- e  Host-background counterfactual in OSU 5-psi cultures (Methanomicrobium held fixed at measured OSU P1):
-    measured P6, NICHE P6 with OSU background, and NICHE P6 with non-Methanomicrobium BRRS background.
+ b  Mean Bray-Curtis dissimilarity by passage (P2-P6) across the three 5-psi media vs first passage
+    and 2.5-97.5% band of 300 shuffled 20-seed ensembles.
+ c  Linear change (P6 - P1) in BRRS 5-psi Methanomicrobium relative abundance: measured vs NICHE.
+ d  Basis-invariant 20-seed ensemble growth-rate gains <dg_MeOH> vs <dg_TMA>.
+ e  Host-background counterfactual in OSU 5-psi cultures (Methanomicrobium held fixed at measured OSU P1).
 """
 import os
 import numpy as np
@@ -26,34 +24,34 @@ FIG_DIR = os.path.join(PM03, 'figures')
 os.makedirs(FIG_DIR, exist_ok=True)
 
 
-def _euler_step(N0, R0_in, Th, W, al, c, DT, NS):
+def _euler_step(N0, R0_in, Th, W, al, mt, c, DT, NS):
     N, R = N0, R0_in
     for _ in range(NS):
         N = torch.clamp(N, min=0.0)
         R = torch.clamp(R, min=0.0)
         fl = c * R * (N @ Th)
-        N = N + DT * (N * (R @ Th.T) - al * N * N)
+        N = N + DT * (N * (R @ Th.T - mt) - al * N * N)
         R = R + DT * (-fl + fl @ W)
     return torch.clamp(N, min=0.0), torch.clamp(R, min=0.0)
 
 
-def _euler_batch(N_start, R_start, Thb, alb, W, c, DT, NS):
+def _euler_batch(N_start, R_start, Thb, alb, mtb, W, c, DT, NS):
     N, R = N_start.clone(), R_start.clone()
     for _ in range(NS):
         N = torch.clamp(N, min=0.0)
         R = torch.clamp(R, min=0.0)
         fl = c * R * torch.einsum('sn,snk->sk', N, Thb)
-        N = N + DT * (N * torch.einsum('sk,snk->sn', R, Thb) - alb * N * N)
+        N = N + DT * (N * (torch.einsum('sk,snk->sn', R, Thb) - mtb) - alb * N * N)
         R = R + DT * (-fl + fl @ W)
     N, R = torch.clamp(N, min=0.0), torch.clamp(R, min=0.0)
     bad = (~torch.isfinite(N).all(1)) | (~torch.isfinite(R).all(1))
     if bad.any() and DT > 1e-4:
-        N_sub, R_sub = _euler_batch(N_start[bad], R_start[bad], Thb[bad], alb[bad], W, c, DT / 10.0, int(round(1.0 / (DT / 10.0))))
+        N_sub, R_sub = _euler_batch(N_start[bad], R_start[bad], Thb[bad], alb[bad], mtb[bad], W, c, DT / 10.0, int(round(1.0 / (DT / 10.0))))
         N[bad], R[bad] = N_sub, R_sub
     return N, R
 
 
-def _roll_batch(x0, R0t, R0h, Thb, alb, W, B0, c, D_TUBE, D_HARV, EPS, DT):
+def _roll_batch(x0, R0t, R0h, Thb, alb, mtb, W, B0, c, D_TUBE, D_HARV, EPS, DT):
     inv_t, fresh_t = 1.0 / D_TUBE, (D_TUBE - 1.0) / D_TUBE
     inv_h, fresh_h = 1.0 / D_HARV, (D_HARV - 1.0) / D_HARV
     S = x0.shape[0]
@@ -65,16 +63,16 @@ def _roll_batch(x0, R0t, R0h, Thb, alb, W, B0, c, D_TUBE, D_HARV, EPS, DT):
         for ps in range(1, 6):
             Ri_h = (R_tube * inv_h + fresh_h * R0h[None]) if ps > 1 else R0h[None].repeat(S, 1)
             N0_h = torch.clamp(N_tube * inv_h, min=0.0) + EPS * (B0 * inv_h)
-            Nf_h, _ = _euler_batch(N0_h, Ri_h, Thb, alb, W, c, DT, NS)
+            Nf_h, _ = _euler_batch(N0_h, Ri_h, Thb, alb, mtb, W, c, DT, NS)
             out.append(Nf_h / (Nf_h.sum(1, keepdim=True) + 1e-12))
             if ps < 5:
                 Ri_t = (R_tube * inv_t + fresh_t * R0t[None]) if ps > 1 else R0t[None].repeat(S, 1)
                 N0_t = torch.clamp(N_tube * inv_t, min=0.0) + EPS * (B0 * inv_t)
-                N_tube, R_tube = _euler_batch(N0_t, Ri_t, Thb, alb, W, c, DT, NS)
+                N_tube, R_tube = _euler_batch(N0_t, Ri_t, Thb, alb, mtb, W, c, DT, NS)
     return torch.stack(out).cpu().numpy()
 
 
-def roll_seed(ck, x0, cond_idx, seed):
+def roll_ens(ck, x0, cond_idx, dev=torch.device('cpu')):
     D_TUBE = float(ck['d_tube'])
     D_HARV = float(ck['d_harv'])
     inv_t, fresh_t = 1.0 / D_TUBE, (D_TUBE - 1.0) / D_TUBE
@@ -82,34 +80,39 @@ def roll_seed(ck, x0, cond_idx, seed):
     EPS = float(ck['eps_seed'])
     DT = float(ck['dt'])
     NS = int(round(1.0 / DT))
-    sp = ck['seed_params'][seed]
-    Th = sp['Theta'].double()
-    W = sp['W'].double()
-    al = sp['alpha'].double()
-    R0t = sp['R0_table'].double()[cond_idx][None]
-    R0h = sp['R0_harv_table'].double()[cond_idx][None]
-    B0 = float(sp['B0'])
-    c = float(sp['c'])
-    N_tube = torch.as_tensor(x0, dtype=torch.float64)[None] * B0
-    R_tube = R0t.clone()
-    preds = []
+    x0_t = torch.as_tensor(x0, dtype=torch.float64, device=dev)[None]
+    acc = np.zeros(5, dtype=np.float64)
     with torch.no_grad():
-        for ps in range(1, 6):
-            Ri_h = (R_tube * inv_h + fresh_h * R0h) if ps > 1 else R0h.clone()
-            N0_h = torch.clamp(N_tube * inv_h, min=0.0) + EPS * (B0 * inv_h)
-            Nf_h, _ = _euler_step(N0_h, Ri_h, Th, W, al, c, DT, NS)
-            preds.append(float((Nf_h / (Nf_h.sum(-1, keepdim=True) + 1e-12))[0, 0]))
-            if ps < 5:
-                Ri_t = (R_tube * inv_t + fresh_t * R0t) if ps > 1 else R0t.clone()
-                N0_t = torch.clamp(N_tube * inv_t, min=0.0) + EPS * (B0 * inv_t)
-                N_tube, R_tube = _euler_step(N0_t, Ri_t, Th, W, al, c, DT, NS)
-    return np.array(preds)
+        for s in ck['seeds']:
+            sp = ck['seed_params'][s]
+            Th = sp['Theta'].double().to(dev)
+            W = sp['W'].double().to(dev)
+            al = sp['alpha'].double().to(dev)
+            mt = sp['mort'].double().to(dev)
+            R0t = sp['R0_table'].double().to(dev)[cond_idx][None]
+            R0h = sp['R0_harv_table'].double().to(dev)[cond_idx][None]
+            B0 = float(sp['B0'])
+            c = float(sp['c'])
+            N_tube = x0_t * B0
+            R_tube = R0t.clone()
+            preds = []
+            for ps in range(1, 6):
+                Ri_h = (R_tube * inv_h + fresh_h * R0h) if ps > 1 else R0h.clone()
+                N0_h = torch.clamp(N_tube * inv_h, min=0.0) + EPS * (B0 * inv_h)
+                Nf_h, _ = _euler_step(N0_h, Ri_h, Th, W, al, mt, c, DT, NS)
+                preds.append(float((Nf_h / (Nf_h.sum(-1, keepdim=True) + 1e-12))[0, 0]))
+                if ps < 5:
+                    Ri_t = (R_tube * inv_t + fresh_t * R0t) if ps > 1 else R0t.clone()
+                    N0_t = torch.clamp(N_tube * inv_t, min=0.0) + EPS * (B0 * inv_t)
+                    N_tube, R_tube = _euler_step(N0_t, Ri_t, Th, W, al, mt, c, DT, NS)
+            acc += np.array(preds)
+    return acc / len(ck['seeds'])
 
 
 def main():
     raw = torch.load(os.path.join(DATA_DIR, 'German_processed_data.pt'), map_location='cpu', weights_only=False)
     ck = torch.load(os.path.join(DATA_DIR, 'German_11_26_gas2K_20Seeds.pt'), map_location='cpu', weights_only=False)
-    bs = ck['best_seed']
+    seeds = ck['seeds']
 
     rt = torch.stack(list(raw['trajectories'].values()), 0)
     d91 = rt[:, :, rt.amax(dim=(0, 1)) >= 0.01]
@@ -118,19 +121,19 @@ def main():
     rel = r81 / r81.sum(-1, keepdim=True)
     r74 = r81[:, :, (rel[6:, 0, :] > 0).any(0)]
     U = (r74 / r74.sum(-1, keepdim=True)).double().numpy()
-    E = ck['seed_preds'][bs].double().numpy()
+    E = ck['ensemble_preds'].double().numpy()
     E = E / E.sum(-1, keepdims=True)
 
-    # Best validation-KL seed growth-rate gains from adding MeOH and TMA vs H2:CO2
-    sp = ck['seed_params'][bs]
-    Th = sp['Theta'].double().numpy()
-    R0 = sp['R0_table'].double().numpy()
-    dM = Th @ (R0[2] - R0[0])
-    dT = Th @ (R0[4] - R0[0])
+    # Basis-invariant 20-seed ensemble mean growth-rate gains from adding MeOH and TMA vs H2:CO2
+    dM = np.mean([ck['seed_params'][s]['Theta'].double().numpy() @ (ck['seed_params'][s]['R0_table'].double().numpy()[2] - ck['seed_params'][s]['R0_table'].double().numpy()[0]) for s in seeds], axis=0)
+    dT = np.mean([ck['seed_params'][s]['Theta'].double().numpy() @ (ck['seed_params'][s]['R0_table'].double().numpy()[4] - ck['seed_params'][s]['R0_table'].double().numpy()[0]) for s in seeds], axis=0)
     non0 = np.arange(74) != 0
     pref_m = (dM > dT) & non0
     other = (~pref_m) & non0
-    print(f'Best seed {bs} | MeOH-preferring taxa (dM > dT): {int(pref_m.sum())}; M.sp dM={dM[0]:+.2f}, dT={dT[0]:+.2f}')
+    og_p1_brrs = 100.0 * U[2, 0, pref_m].sum()
+    og_p1_osu = 100.0 * U[8, 0, pref_m].sum()
+    print(f'20-seed ensemble | MeOH-preferring taxa (dM > dT): {int(pref_m.sum())}; '
+          f'BRRS P1={og_p1_brrs:.2f}%, OSU P1={og_p1_osu:.2f}% | M.sp dM={dM[0]:+.2f}, dT={dT[0]:+.2f}')
 
     # Counterfactual full non-Methanomicrobium BRRS background swap in OSU MeOH (cond 2) and OSU TMA (cond 4)
     def swap_bg(m0, bg):
@@ -139,10 +142,11 @@ def main():
         v[non0] = (1.0 - m0) * bg[non0] / bg[non0].sum()
         return v
 
-    osu_m_base = roll_seed(ck, U[8, 0], 2, bs)[-1] * 100.0
-    osu_m_brrs = roll_seed(ck, swap_bg(U[8, 0, 0], U[2, 0]), 2, bs)[-1] * 100.0
-    osu_t_base = roll_seed(ck, U[10, 0], 4, bs)[-1] * 100.0
-    osu_t_brrs = roll_seed(ck, swap_bg(U[10, 0, 0], U[4, 0]), 4, bs)[-1] * 100.0
+    dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    osu_m_base = roll_ens(ck, U[8, 0], 2, dev)[-1] * 100.0
+    osu_m_brrs = roll_ens(ck, swap_bg(U[8, 0, 0], U[2, 0]), 2, dev)[-1] * 100.0
+    osu_t_base = roll_ens(ck, U[10, 0], 4, dev)[-1] * 100.0
+    osu_t_brrs = roll_ens(ck, swap_bg(U[10, 0, 0], U[4, 0]), 4, dev)[-1] * 100.0
     print(f'Counterfactual OSU MeOH M.sp P6: OSU bg={osu_m_base:.2f}%, +BRRS bg={osu_m_brrs:.2f}%')
     print(f'Counterfactual OSU TMA  M.sp P6: OSU bg={osu_t_base:.2f}%, +BRRS bg={osu_t_brrs:.2f}%')
 
@@ -157,23 +161,34 @@ def main():
     BASEC = '#5c5c5c'
     media = [('H$_2$:CO$_2$', 0, BASEC), ('+MeOH', 2, MEOH), ('+TMA', 4, TMA)]
 
-    # 1,000-shuffle null across the three 5-psi BRRS media
-    dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    M_SHUF = 1000
+    # 300-realization 20-seed ensemble shuffle null across the three 5-psi BRRS media
+    M_SHUF = 300
     rng = np.random.default_rng(0)
     perms = torch.as_tensor(np.array([rng.permutation(74) for _ in range(M_SHUF)]), device=dev)
-    Th_d = sp['Theta'].double().to(dev)
-    al_d = sp['alpha'].double().to(dev)
-    W_d = sp['W'].double().to(dev)
-    R0t_d = sp['R0_table'].double().to(dev)
-    R0h_d = sp['R0_harv_table'].double().to(dev)
-    B0_val, c_val = float(sp['B0']), float(sp['c'])
-    Thb, alb = Th_d[perms], al_d[perms]
-    shuf_pr = {}
+    shuf_pr = {ci: np.zeros((5, M_SHUF, 74), dtype=np.float64) for _, ci, _ in media}
+    for s in seeds:
+        sp = ck['seed_params'][s]
+        Th_d = sp['Theta'].double().to(dev)
+        al_d = sp['alpha'].double().to(dev)
+        mt_d = sp['mort'].double().to(dev)
+        W_d = sp['W'].double().to(dev)
+        R0t_d = sp['R0_table'].double().to(dev)
+        R0h_d = sp['R0_harv_table'].double().to(dev)
+        B0_val, c_val = float(sp['B0']), float(sp['c'])
+        Thb, alb, mtb = Th_d[perms], al_d[perms], mt_d[perms]
+        for _, ci, _ in media:
+            x0 = torch.as_tensor(U[ci, 0], device=dev, dtype=torch.float64)[None].repeat(M_SHUF, 1)
+            shuf_pr[ci] += _roll_batch(x0, R0t_d[ci], R0h_d[ci], Thb, alb, mtb, W_d, B0_val, c_val,
+                                       float(ck['d_tube']), float(ck['d_harv']), float(ck['eps_seed']), float(ck['dt']))
     for _, ci, _ in media:
-        x0 = torch.as_tensor(U[ci, 0], device=dev, dtype=torch.float64)[None].repeat(M_SHUF, 1)
-        shuf_pr[ci] = _roll_batch(x0, R0t_d[ci], R0h_d[ci], Thb, alb, W_d, B0_val, c_val,
-                                  float(ck['d_tube']), float(ck['d_harv']), float(ck['eps_seed']), float(ck['dt']))
+        shuf_pr[ci] /= len(seeds)
+    d_obs = 100.0 * ((E[4, -1, 0] - U[4, 0, 0]) - (E[2, -1, 0] - U[2, 0, 0]))
+    d_sh = 100.0 * ((shuf_pr[4][-1, :, 0] - U[4, 0, 0]) - (shuf_pr[2][-1, :, 0] - U[2, 0, 0]))
+    p_rev = ((d_sh >= d_obs).sum() + 1) / (M_SHUF + 1)
+    r_obs = 100.0 * (E[4, -1, 0] - E[2, -1, 0])
+    r_sh = 100.0 * (shuf_pr[4][-1, :, 0] - shuf_pr[2][-1, :, 0])
+    p_raw = ((r_sh >= r_obs).sum() + 1) / (M_SHUF + 1)
+    print(f'300x20-seed shuffle reversal: d(T)-d(M)={d_obs:+.2f} vs med={np.median(d_sh):+.2f} (P={p_rev:.4f}) | P6(T-M)={r_obs:+.2f} vs med={np.median(r_sh):+.2f} (P={p_raw:.4f})')
 
     fig = plt.figure(figsize=(183 / 25.4, 134 / 25.4))
     gs_top = fig.add_gridspec(1, 2, top=0.955, bottom=0.560, left=0.115, right=0.955, wspace=0.38)
@@ -197,7 +212,11 @@ def main():
     r_log = pearsonr(np.log10(X_t + 0.01), np.log10(X_n + 0.01))[0]
     r_lin = pearsonr(X_t, X_n)[0]
     rho_all = spearmanr(X_t, X_n).statistic
-    ax_p.text(0.04, 0.96, f'r$_{{\\log}}$ = {r_log:.2f}, ρ = {rho_all:.2f}\nr$_{{\\mathrm{{lin}}}}$ = {r_lin:.2f} (P < 0.001)',
+    shuf_mat = np.stack([shuf_pr[ci] for _, ci, _ in media], 0).transpose(2, 0, 1, 3).reshape(M_SHUF, -1)
+    p_rlin = ((np.array([np.corrcoef(shuf_mat[i], X_t)[0, 1] for i in range(M_SHUF)]) >= r_lin).sum() + 1) / (M_SHUF + 1)
+    p_rlog = ((np.array([np.corrcoef(np.log10(shuf_mat[i] + 0.01), np.log10(X_t + 0.01))[0, 1] for i in range(M_SHUF)]) >= r_log).sum() + 1) / (M_SHUF + 1)
+    print(f'Aggregated 5-psi parity: r_log={r_log:.4f} (P={p_rlog:.4f}), r_lin={r_lin:.4f} (P={p_rlin:.4f}), rho={rho_all:.4f}')
+    ax_p.text(0.04, 0.96, f'r$_{{\\log}}$ = {r_log:.2f}, ρ = {rho_all:.2f}\nr$_{{\\mathrm{{lin}}}}$ = {r_lin:.2f} (P = {p_rlin:.3f})',
               transform=ax_p.transAxes, va='top', ha='left', fontsize=7.6, color='#2b2b2b')
     ax_p.legend(frameon=False, fontsize=7.0, loc='lower right', handletextpad=0.2, markerscale=1.4, borderpad=0.2)
 
@@ -208,18 +227,16 @@ def main():
     n_by_p = np.mean([bc_fn(E[ci], U[ci, 1:]) for _, ci, _ in media], axis=0)
     fp_by_p = np.mean([bc_fn(np.repeat(U[ci, :1], 5, 0), U[ci, 1:]) for _, ci, _ in media], axis=0)
     osu_by_p = np.mean([bc_fn(U[ci + 6, 1:], U[ci, 1:]) for _, ci, _ in media], axis=0)
-    sh_by_p = np.mean([bc_fn(shuf_pr[ci], U[ci, 1:][:, None, :]) for _, ci, _ in media], axis=0)  # (5, 1000)
+    sh_by_p = np.mean([bc_fn(shuf_pr[ci], U[ci, 1:][:, None, :]) for _, ci, _ in media], axis=0)  # (5, M_SHUF)
     pval_bc = ((sh_by_p.mean(0) <= n_by_p.mean()).sum() + 1) / (M_SHUF + 1)
     print(f'Mean 5-psi BC by passage: NICHE={n_by_p.mean():.3f} (P={pval_bc:.3f}) vs FP={fp_by_p.mean():.3f}, OSU={osu_by_p.mean():.3f}')
 
     ax_bc.fill_between(px, np.percentile(sh_by_p, 2.5, 1), np.percentile(sh_by_p, 97.5, 1), color='#e3e3e3', lw=0)
     ax_bc.plot(px, fp_by_p, color='#9a9a9a', ls=(0, (3, 2)), marker='o', ms=2.6, lw=1.0)
-    ax_bc.plot(px, osu_by_p, color='#5c5c5c', ls=(0, (1, 1.2)), marker='s', ms=2.5, lw=1.0)
     ax_bc.plot(px, n_by_p, color=NICHE, ls='-', marker='o', ms=3.4, lw=1.6)
     ax_bc.text(6.16, float(np.percentile(sh_by_p, 55, 1)[-1]), 'shuffled', color='#8a8a8a', fontsize=7.6, va='center')
-    ax_bc.text(6.16, float(fp_by_p[-1]) + 0.018, 'first passage', color='#8a8a8a', fontsize=7.6, va='center')
-    ax_bc.text(6.16, float(osu_by_p[-1]) - 0.015, 'OSU culture', color='#4d4d4d', fontsize=7.6, va='center')
-    ax_bc.text(6.16, float(n_by_p[-1]) - 0.010, f'NICHE\n(P = {pval_bc:.3f})', color=NICHE, fontsize=7.6, va='center')
+    ax_bc.text(6.16, float(fp_by_p[-1]), 'first passage', color='#8a8a8a', fontsize=7.6, va='center')
+    ax_bc.text(6.16, float(n_by_p[-1]), f'NICHE\n(P = {pval_bc:.3f})', color=NICHE, fontsize=7.6, va='center')
     ax_bc.set_xlim(1.75, 7.65); ax_bc.set_xticks(px); ax_bc.set_ylim(0.25, 0.92)
     ax_bc.tick_params(labelsize=8.0)
     ax_bc.set_xlabel('Passage', labelpad=1.5, fontsize=9.0)
@@ -242,7 +259,7 @@ def main():
             bx.text(xs_b[i] + xo, v + dy_, f'{v:+.1f}', ha='center', va=va_, fontsize=6.6, color=col)
     bx.axvline(0.5, color='#d0d0d0', lw=0.6)
     bx.set_xticks(xs_b); bx.set_xticklabels([c[0] for c in cults_b], fontsize=8.0)
-    bx.set_xlim(-0.55, 1.55); bx.set_ylim(-17.5, 29.0); bx.tick_params(axis='y', labelsize=7.8)
+    bx.set_xlim(-0.55, 1.55); bx.set_ylim(-18.5, 31.0); bx.tick_params(axis='y', labelsize=7.8)
     bx.set_ylabel('$\\Delta\\,\\it{Methanomicrobium}$ (% pts)', fontsize=8.8)
     bx.set_title('BRRS prediction ($P_6 - P_1$)', fontsize=8.5, pad=4)
     hd_b = [
@@ -252,24 +269,30 @@ def main():
     bx.legend(hd_b, ['meas.', 'NICHE'],
               frameon=False, fontsize=7.0, loc='upper left', handlelength=1.0, handleheight=0.85, borderaxespad=0.2)
 
-    # ---- d: Best-seed growth-rate gains dT vs dM (gs[0, 2:4])
+    # ---- d: Basis-invariant 20-seed ensemble growth-rate gains dT vs dM (gs[0, 2:4])
     cx = fig.add_subplot(gs[0, 2:4])
-    cx.fill_between([-0.35, 1.35], -0.35, [-0.35, 1.35], color=MEOH, alpha=0.09, lw=0)
-    cx.plot([-0.35, 1.35], [-0.35, 1.35], color=HI, ls=(0, (3, 2)), lw=0.8, zorder=1)
+    xl_min = float(min(dM.min(), -0.55)) - 0.15
+    xl_max = float(max(dM.max(), 1.25)) + 0.15
+    yl_min = float(min(dT.min(), -0.60)) - 0.15
+    yl_max = float(max(dT.max(), 1.85)) + 0.15
+    lo_d, hi_d = max(xl_min, yl_min), min(xl_max, yl_max)
+    cx.fill_between([xl_min, xl_max], yl_min, np.clip([xl_min, xl_max], yl_min, yl_max), color=MEOH, alpha=0.09, lw=0)
+    cx.plot([lo_d, hi_d], [lo_d, hi_d], color=HI, ls=(0, (3, 2)), lw=0.85, zorder=1)
     cx.axhline(0, color='#ededed', lw=0.5, zorder=0); cx.axvline(0, color='#ededed', lw=0.5, zorder=0)
     cx.scatter(dM[other], dT[other], s=10, color=GREY, edgecolor='white', lw=0.25, zorder=2)
-    cx.scatter(dM[pref_m], dT[pref_m], s=18, color=MEOH, alpha=0.92, edgecolor='white', lw=0.3, zorder=3)
-    cx.scatter(dM[0], dT[0], s=28, color=HI, edgecolor='white', lw=0.4, zorder=4)
-    cx.annotate('$\\it{Methanomicrobium}$', (dM[0], dT[0]), xytext=(-0.48, 2.13),
-                ha='center', fontsize=6.8, color=HI,
+    cx.scatter(dM[pref_m], dT[pref_m], s=18, color=MEOH, alpha=0.92, edgecolor='white', lw=0.25, zorder=3)
+    cx.scatter(dM[0], dT[0], s=30, color=HI, edgecolor='white', lw=0.45, zorder=4)
+    cx.annotate('$\\it{Methanomicrobium}$', (dM[0], dT[0]), xytext=(dM[0] + 0.62, dT[0] + 0.18),
+                ha='center', fontsize=6.4, color=HI,
                 arrowprops=dict(arrowstyle='-', color=HI, lw=0.5, shrinkA=0, shrinkB=2.5))
-    cx.text(1.28, -0.28, f'$\\Delta g_{{\\mathrm{{MeOH}}}} > \\Delta g_{{\\mathrm{{TMA}}}}$\n({int(pref_m.sum())} taxa; 34.0% BRRS P1)',
-            fontsize=6.2, color=MEOH, ha='right', va='bottom')
-    cx.set_xlim(-1.55, 1.35); cx.set_ylim(-0.35, 2.40); cx.set_box_aspect(1)
-    cx.set_xticks([-1, 0, 1]); cx.set_yticks([0, 1, 2])
-    cx.tick_params(labelsize=7.8)
-    cx.set_xlabel('Gain from MeOH ($\\Delta g_{\\mathrm{MeOH}}$)', labelpad=1.5, fontsize=8.5)
-    cx.set_ylabel('Gain from TMA ($\\Delta g_{\\mathrm{TMA}}$)', labelpad=1.5, fontsize=8.5)
+    cx.text(xl_max - 0.05, yl_min + 0.06,
+            f'$\\langle\\Delta g_{{\\mathrm{{MeOH}}}}\\rangle > \\langle\\Delta g_{{\\mathrm{{TMA}}}}\\rangle$\n({int(pref_m.sum())} taxa; {og_p1_brrs:.1f}% BRRS P1)',
+            fontsize=5.6, color=MEOH, ha='right', va='bottom')
+    cx.set_xlim(xl_min, xl_max); cx.set_ylim(yl_min, yl_max); cx.set_box_aspect(1)
+    cx.set_xticks([0, 0.5, 1.0]); cx.set_yticks([-0.5, 0, 0.5, 1.0, 1.5])
+    cx.tick_params(labelsize=7.5)
+    cx.set_xlabel('Gain from MeOH ($\\langle\\Delta g_{\\mathrm{MeOH}}\\rangle$)', labelpad=1.5, fontsize=8.1)
+    cx.set_ylabel('Gain from TMA ($\\langle\\Delta g_{\\mathrm{TMA}}\\rangle$)', labelpad=1.5, fontsize=8.1)
     cx.set_title('supplement growth gains', fontsize=8.5, pad=4)
 
     # ---- e: Host-background counterfactual swaps (gs[0, 4:6])
@@ -291,7 +314,7 @@ def main():
                     ha='center', va='bottom', fontsize=5.7, color='#4d4d4d' if ha_ is None and c_ == '#c9c9c9' else c_)
     dx.axvline(0.5, color='#d0d0d0', lw=0.6)
     dx.set_xticks(xs_d); dx.set_xticklabels([g_[0] for g_ in groups], fontsize=7.6)
-    dx.set_xlim(-0.55, 1.55); dx.set_ylim(0, 64); dx.tick_params(axis='y', labelsize=7.8)
+    dx.set_xlim(-0.55, 1.55); dx.set_ylim(0, 66); dx.tick_params(axis='y', labelsize=7.8)
     dx.set_ylabel('$\\it{Methanomicrobium}$, %', fontsize=8.8)
     hd_d = [
         plt.Rectangle((0, 0), 1, 1, color='#c9c9c9'),

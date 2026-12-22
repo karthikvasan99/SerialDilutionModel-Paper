@@ -47,6 +47,7 @@ class ModularCRM(nn.Module):
         self.theta_raw = nn.Parameter(torch.randn(N, K) * 0.1)
         self.w_raw = nn.Parameter(torch.randn(K, K) * 0.1)
         self.alpha_raw = nn.Parameter(torch.randn(N) * 0.1)
+        self.m_raw = nn.Parameter(torch.randn(N) * 0.05 - 2.0)
         
         # Strain-specific attachment and detachment rates (50 each)
         self.k_attach_raw = nn.Parameter(torch.randn(N) * 0.1 - 1.0)
@@ -71,6 +72,9 @@ class ModularCRM(nn.Module):
         scale = torch.clamp(self.c_w / torch.clamp(W_sp.sum(dim=-1, keepdim=True), min=1e-6), max=1.0)
         W = W_sp * scale
         return Theta, W, alpha, k_attach, k_detach, R0_base, R0_mucin
+
+    def get_mort(self):
+        return F.softplus(self.m_raw)
 
     def forward_carrier(self, p0_vec, is_mucin=True, tf_targets=None, tf_ratio=0.0, dt=DT):
         Theta, W, alpha, k_attach, k_detach, R0_base, R0_mucin = self.get_params()
@@ -101,11 +105,12 @@ class ModularCRM(nn.Module):
                 R_0 = R0_batch
 
             Nc, Ns, Rt = Nc_0, Ns_0, R_0
+            mort = self.get_mort()
             for _ in range(n_steps):
                 Ncc = torch.clamp(Nc, min=0.0)
                 Nsc = torch.clamp(Ns, min=0.0)
                 Rtc = torch.clamp(Rt, min=0.0)
-                growth = torch.matmul(Rtc, Th_t)
+                growth = torch.matmul(Rtc, Th_t) - mort
                 dNc = Ncc * growth - alpha * (Ncc ** 2) - k_detach * Ncc + k_attach * Nsc
                 dNs = Nsc * growth - alpha * (Nsc ** 2) + k_detach * Ncc - k_attach * Nsc
                 flux = c * Rtc * torch.matmul(Ncc + Nsc, Theta)
@@ -146,10 +151,11 @@ class ModularCRM(nn.Module):
                 R_0 = eta * Rt_curr + (1.0 - eta) * R0_batch
 
             Nt, Rt = N_0, R_0
+            mort = self.get_mort()
             for _ in range(n_steps):
                 Ntc = torch.clamp(Nt, min=0.0)
                 Rtc = torch.clamp(Rt, min=0.0)
-                dNt = Ntc * torch.matmul(Rtc, Th_t) - alpha * (Ntc ** 2)
+                dNt = Ntc * (torch.matmul(Rtc, Th_t) - mort) - alpha * (Ntc ** 2)
                 flux = c * Rtc * torch.matmul(Ntc, Theta)
                 dRt = -flux + torch.matmul(flux, W)
                 Nt = Nt + dt * dNt

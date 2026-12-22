@@ -24,9 +24,9 @@ sys.path.insert(0, os.path.join(PR, 'src'))
 import thorough_loocv_fixed_b0 as M
 
 
-def rollout_carrier_shuffles_batched(p0_vec, Theta_b, W, alpha_b, ka_b, kd_b, R0_base, B0, c, dt=0.01):
+def rollout_carrier_shuffles_batched(p0_vec, Theta_b, W, alpha_b, mort_b, ka_b, kd_b, R0_base, B0, c, dt=0.01):
     """Batched 6-passage carrier rollout for M shuffles simultaneously.
-    p0_vec: (3, 50), Theta_b: (M, 50, K), alpha_b/ka_b/kd_b: (M, 50), W: (K, K), R0_base: (K,)
+    p0_vec: (3, 50), Theta_b: (M, 50, K), alpha_b/mort_b/ka_b/kd_b: (M, 50), W: (K, K), R0_base: (K,)
     Returns (M, 3, 6, 50) for (pc, ps).
     """
     M_s, _, _ = Theta_b.shape
@@ -49,7 +49,7 @@ def rollout_carrier_shuffles_batched(p0_vec, Theta_b, W, alpha_b, ka_b, kd_b, R0
             Ncc = torch.clamp(Nc, min=0.0)
             Nsc = torch.clamp(Ns, min=0.0)
             Rtc = torch.clamp(Rt, min=0.0)
-            gr = torch.einsum('mvk,mnk->mvn', Rtc, Theta_b)
+            gr = torch.einsum('mvk,mnk->mvn', Rtc, Theta_b) - mort_b[:, None, :]
             dNc = Ncc * gr - alpha_b[:, None, :] * (Ncc * Ncc) - kd_b[:, None, :] * Ncc + ka_b[:, None, :] * Nsc
             dNs = Nsc * gr - alpha_b[:, None, :] * (Nsc * Nsc) + kd_b[:, None, :] * Ncc - ka_b[:, None, :] * Nsc
             fl = c * Rtc * torch.einsum('mvn,mnk->mvk', Ncc + Nsc, Theta_b)
@@ -73,11 +73,11 @@ def main():
     L = lambda v: np.log10(v + e)
     X = {k: f(d[k]) for k in ('no_c_tensor', 'mucin_c_tensor', 'mucin_s_tensor', 'plain_c_tensor', 'plain_s_tensor')}
 
-    bs = ck['best_seed']
-    pc = ck['seed_plain_c'][bs].numpy().astype(float)
-    ps = ck['seed_plain_s'][bs].numpy().astype(float)
-    mc = ck['seed_mucin_c'][bs].numpy().astype(float)
-    ms = ck['seed_mucin_s'][bs].numpy().astype(float)
+    seeds = ck['seeds']
+    pc = ck['ensemble_plain_c'].numpy().astype(float)
+    ps = ck['ensemble_plain_s'].numpy().astype(float)
+    mc = ck['ensemble_mucin_c'].numpy().astype(float)
+    ms = ck['ensemble_mucin_s'].numpy().astype(float)
 
     dis = lambda P, Q: 1.0 - np.minimum(P, Q).sum(-1)
     both_dis = lambda Pc, Ps: 0.5 * (dis(Pc, X['plain_c_tensor']) + dis(Ps, X['plain_s_tensor'])).mean(0)
@@ -89,7 +89,7 @@ def main():
         'inoculum': both_dis(p0, p0),
     }
 
-    # 300 batched shuffles of the selected best-seed model (on GPU if available)
+    # 300 batched shuffles of the 20-seed ensemble (same permutation pi applied to all 20 seeds)
     dev = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     M_SHUF = 300
     rng = np.random.default_rng(0)
@@ -97,33 +97,55 @@ def main():
     p0_dev = M.p0.to(dev)
     eyeK = torch.eye(ck['K'], device=dev)
 
+    shuf_pc_acc = None
+    shuf_ps_acc = None
+    shuf_mc_acc = None
+    shuf_ms_acc = None
     with torch.no_grad():
-        sd = ck['seed_states'][bs]
-        Theta = F.softplus(sd['theta_raw'].to(dev))
-        alpha = F.softplus(sd['alpha_raw'].to(dev))
-        ka = F.softplus(sd['k_attach_raw'].to(dev))
-        kd = F.softplus(sd['k_detach_raw'].to(dev))
-        R0_base = F.softplus(sd['a_base'].to(dev))
-        W_sp = F.softplus(sd['w_raw'].to(dev)) * (1.0 - eyeK)
-        W = W_sp * torch.clamp(ck['c_w'] / torch.clamp(W_sp.sum(dim=-1, keepdim=True), min=1e-6), max=1.0)
-        B0 = F.softplus(sd['b0_raw'].to(dev)) + 0.1
-        c = torch.exp(sd['log_c'].to(dev))
+        for s in seeds:
+            sd = ck['seed_states'][s]
+            Theta = F.softplus(sd['theta_raw'].to(dev))
+            alpha = F.softplus(sd['alpha_raw'].to(dev))
+            mort = F.softplus(sd['m_raw'].to(dev))
+            ka = F.softplus(sd['k_attach_raw'].to(dev))
+            kd = F.softplus(sd['k_detach_raw'].to(dev))
+            R0_base = F.softplus(sd['a_base'].to(dev))
+            R0_muc = R0_base + F.softplus(sd['a_delta'].to(dev))
+            W_sp = F.softplus(sd['w_raw'].to(dev)) * (1.0 - eyeK)
+            W = W_sp * torch.clamp(ck['c_w'] / torch.clamp(W_sp.sum(dim=-1, keepdim=True), min=1e-6), max=1.0)
+            B0 = F.softplus(sd['b0_raw'].to(dev)) + 0.1
+            c = torch.exp(sd['log_c'].to(dev))
 
-        qpc, qps = rollout_carrier_shuffles_batched(
-            p0_dev, Theta[perms], W, alpha[perms], ka[perms], kd[perms], R0_base, B0, c, dt=ck['dt']
-        )
-        shuf_pc = qpc.cpu().numpy().astype(np.float64)
-        shuf_ps = qps.cpu().numpy().astype(np.float64)
+            qpc, qps = rollout_carrier_shuffles_batched(
+                p0_dev, Theta[perms], W, alpha[perms], mort[perms], ka[perms], kd[perms], R0_base, B0, c, dt=ck['dt']
+            )
+            qmc, qms = rollout_carrier_shuffles_batched(
+                p0_dev, Theta[perms], W, alpha[perms], mort[perms], ka[perms], kd[perms], R0_muc, B0, c, dt=ck['dt']
+            )
+            z = [t.cpu().numpy().astype(np.float64) for t in (qpc, qps, qmc, qms)]
+            shuf_pc_acc = z[0] if shuf_pc_acc is None else shuf_pc_acc + z[0]
+            shuf_ps_acc = z[1] if shuf_ps_acc is None else shuf_ps_acc + z[1]
+            shuf_mc_acc = z[2] if shuf_mc_acc is None else shuf_mc_acc + z[2]
+            shuf_ms_acc = z[3] if shuf_ms_acc is None else shuf_ms_acc + z[3]
+    shuf_pc = shuf_pc_acc / len(seeds)
+    shuf_ps = shuf_ps_acc / len(seeds)
+    shuf_mc = shuf_mc_acc / len(seeds)
+    shuf_ms = shuf_ms_acc / len(seeds)
 
     null = np.array([both_dis(shuf_pc[i], shuf_ps[i]) for i in range(M_SHUF)])
     for k, v in lines.items():
         print(f'{k:22s} dissimilarity by passage {np.round(v, 3)} mean {v.mean():.3f}')
-    print('shuffled 2.5-97.5%:', np.round(np.percentile(null, 2.5, 0), 3), np.round(np.percentile(null, 97.5, 0), 3))
+    print('shuffled med:', np.round(np.median(null, 0), 3),
+          '2.5-97.5%:', np.round(np.percentile(null, 2.5, 0), 3), np.round(np.percentile(null, 97.5, 0), 3))
 
     a = lambda Z: Z.mean((0, 1))
     cA = (L(a(mc)) - L(a(pc)), L(a(X['mucin_c_tensor'])) - L(a(X['plain_c_tensor'])))
     cF = (L(a(ms)) - L(a(ps)), L(a(X['mucin_s_tensor'])) - L(a(X['plain_s_tensor'])))
+    srF = np.array([np.corrcoef(L(a(shuf_ms[i])) - L(a(shuf_ps[i])), cF[1])[0, 1] for i in range(M_SHUF)])
+    srA = np.array([np.corrcoef(L(a(shuf_mc[i])) - L(a(shuf_pc[i])), cA[1])[0, 1] for i in range(M_SHUF)])
     print(f'Mucin contrast SD ratio: free={np.std(cF[0])/np.std(cF[1]):.3f}, att={np.std(cA[0])/np.std(cA[1]):.3f}')
+    print(f'Shuffled contrast free: med={np.median(srF):.3f}, max={srF.max():.3f}, exceed={(srF>=np.corrcoef(*cF)[0,1]).sum()}/{M_SHUF}')
+    print(f'Shuffled contrast att : med={np.median(srA):.3f}, max={srA.max():.3f}, exceed={(srA>=np.corrcoef(*cA)[0,1]).sum()}/{M_SHUF}')
 
     # ---- Figure styling: 183 x 112 mm (standardized width & ~9 pt visual typography matching Venturelli/schematic)
     plt.rcParams.update({
@@ -168,17 +190,15 @@ def main():
     cx.fill_between(x, np.percentile(null, 2.5, 0), np.percentile(null, 97.5, 0), color='#e3e3e3', lw=0)
     sty = {
         'inoculum': dict(color='#9a9a9a', ls=(0, (3, 2)), marker='o'),
-        'liquid culture': dict(color='#7a7a7a', ls=(0, (1, 1.2)), marker='s'),
         'NICHE': dict(color='#2f7fb8', ls='-', marker='o'),
     }
-    for k in ('inoculum', 'liquid culture', 'NICHE'):
+    for k in ('inoculum', 'NICHE'):
         st = sty[k]
         cx.plot(x, lines[k], color=st['color'], ls=st['ls'], marker=st['marker'],
                 ms=3.3 if k == 'NICHE' else 2.5, lw=1.6 if k == 'NICHE' else 1.0)
     labs = [
-        ('shuffled', 0.72, '#9a9a9a'),
-        ('inoculum', 0.64, sty['inoculum']['color']),
-        ('liquid', 0.55, sty['liquid culture']['color']),
+        ('shuffled', 0.70, '#9a9a9a'),
+        ('inoculum', lines['inoculum'][-1], sty['inoculum']['color']),
         ('NICHE', lines['NICHE'][-1], '#2f7fb8'),
     ]
     for t, yy, c in labs:
@@ -209,7 +229,7 @@ def main():
         fig.savefig(out, dpi=300)
         print('Saved', out)
     plt.close(fig)
-    print(f'Best seed {bs} plain r/rho:', np.round(rs, 3), '| contrast att:', np.round(rA, 3), '| free:', np.round(rF, 3))
+    print(f'20-seed ensemble mean plain r/rho:', np.round(rs, 3), '| contrast att:', np.round(rA, 3), '| free:', np.round(rF, 3))
 
 
 if __name__ == '__main__':

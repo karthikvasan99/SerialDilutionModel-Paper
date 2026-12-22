@@ -1,4 +1,4 @@
-% supplementary.02.tex
+% supplementary.03.tex
 % Supplementary figures and tables for the NICHE Brief Communication, updated from supplementary.01.tex.
 % Edits relative to supplementary.01.tex are highlighted in red.
 
@@ -24,7 +24,9 @@
 
 \begin{center}{\large\bfseries Supplementary information}\\[0.3em]
 Low-dimensional neural ODEs forecast microbiome assembly and explain interventions\\[0.3em]
-Karthik Srinivasan, Michael Chung, Germ\'an Plata, Purushottam Dixit
+Karthik Srinivasan, Michael Chung, Bela Haifa Khairunisa, Niel Baxter,\\
+Dwi Susanti, Christian Heryakusuma, Colin Short, Biswarup Mukhopadhyay,\\
+Germ\'an Plata, Purushottam Dixit
 \end{center}
 
 \vspace{1em}
@@ -35,7 +37,7 @@ Karthik Srinivasan, Michael Chung, Germ\'an Plata, Purushottam Dixit
 \begin{figure}[h!]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/supp_venturelli_K.pdf}
-\caption{\textbf{Choice of the number of latent resources.} 5-fold cross-validation held-out discrete simplex KL divergence (mean $\pm$ s.e.m.) across $K \in \{2, \dots, 8\}$ on the 102 training communities (\textbf{a}, showing that $K = 8$ with $c_w = 0.80, \lambda_\alpha = 0$ achieved the lowest held-out KL $= 0.1378 \pm 0.0110$ nats strictly on training folds), alongside out-of-sample mean Bray--Curtis dissimilarity and inoculated-taxa $\text{OD}_{600}$ Pearson $r$ on the 73 withheld communities for context (\textbf{b}, 20-seed ensemble per $K$; not used for selection).}
+\caption{\textbf{Choice of the number of latent resources.} 5-fold cross-validation held-out discrete simplex KL divergence (mean $\pm$ s.e.m.) across $K \in \{2, \dots, 8\}$ on the 102 training communities (\textbf{a}, initial no-mortality sweep with $K = 8, c_w = 0.80, \lambda_\alpha = 0$ at $0.1378 \pm 0.0110$ nats; re-running 5-fold CV with intrinsic mortality confirmed $K = 8, c_w = 0.80, \lambda_\alpha = 0.001, \lambda_m = 0.010$ at $0.1369 \pm 0.0139$ nats, Methods), alongside out-of-sample mean Bray--Curtis dissimilarity and inoculated-taxa $\text{OD}_{600}$ Pearson $r$ on the 73 withheld communities for context (\textbf{b}, 20-seed ensemble per $K$; not used for selection).}
 \label{sfig:venturelli_K}
 \end{figure}
 \FloatBarrier
@@ -46,7 +48,7 @@ Karthik Srinivasan, Michael Chung, Germ\'an Plata, Purushottam Dixit
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\textwidth]{figures/supp_pollard_vessels.pdf}
-\caption{\textbf{Agreement by vessel and habitat, and the size of the predicted differences.} \textbf{a}, Bray--Curtis dissimilarity between predictions and measurements of the plain-carrier cultures by passage (best non-test training seed, seed $105$), shown separately for the free-living (mean $0.23$) and carrier-attached (mean $0.25$) communities and for each of the three vessels (R1--R3), rather than averaged as in Fig.~2c. \textbf{b}, The vessel-to-vessel agreement of the measured mucin contrast (pairwise Pearson $r = 0.84\text{--}0.86$ free-living, $0.86\text{--}0.88$ attached), which sets the experimental reproducibility ceiling. \textbf{c}, Predicted against measured mucin contrast with linear fits and the ratio of their standard deviations ($0.65$ free-living, $0.65$ attached; corresponding to the about 1.5-fold underestimate quoted in the main text).}
+\caption{\textbf{Agreement by vessel and habitat, and the size of the predicted differences.} \textbf{a}, Bray--Curtis dissimilarity between predictions and measurements of the plain-carrier cultures by passage (20-seed ensemble mean), shown separately for the free-living (mean $0.24$) and carrier-attached (mean $0.26$) communities and for each of the three vessels (R1--R3), rather than averaged as in Fig.~2c. \textbf{b}, The vessel-to-vessel agreement of the measured mucin contrast (pairwise Pearson $r = 0.85\text{--}0.86$ free-living, $0.86\text{--}0.88$ attached), which sets the experimental reproducibility ceiling. \textbf{c}, Predicted against measured mucin contrast with linear fits and the ratio of their standard deviations ($0.45$ free-living, $0.46$ attached; corresponding to the about 2.2-fold underestimate quoted in the main text).}
 \label{sfig:pollard_vessels}
 \end{figure}
 \FloatBarrier
@@ -54,37 +56,47 @@ Karthik Srinivasan, Michael Chung, Germ\'an Plata, Purushottam Dixit
 % =============================================================================================
 \section*{Rumen enrichments}
 
+\textit{Note on initial passage indexing ($T_1$).} Prior to metagenomic sequencing, the rumen enrichment cultures underwent 9 pre-tracking serial transfers for Cow OSU and 8 for Cow BRRS (which arrived one day later); thus, $T_1$ is the first sequenced passage rather than the original inoculum. Because the consumer--resource ODE is autonomous and Markovian in the community and resource state, initializing each trajectory at $T_1$ and rolling forward autonomously over $T_2\text{--}T_6$ treats $T_1$ directly as the effective first passage without requiring the unsequenced pre-tracking history (note that $T_1$ DNA was harvested from the $1{:}26$ bottle rather than the parallel $1{:}11$ tube; Methods).
+
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\textwidth]{figures/supp_rumen_validation.pdf}
-\caption{\textbf{Cross-host prediction accuracy, relative-abundance parity, and TMA--methanol enrichment contrast (BRRS 5~psi [$34.5\,\text{kPa}$], best validation-KL seed).}
-\textbf{a--c}, Bray--Curtis dissimilarity between NICHE predictions (seed $108$, selected by minimum held-out $30\,\text{psi}$ BRRS KL) and measurements by passage ($P_2\text{--}P_6$) for H$_2$:CO$_2$ (\textbf{a}, mean $0.31$, $P = 0.001$), H$_2$:CO$_2$ + methanol (\textbf{b}, mean $0.54$, $P = 0.034$), and H$_2$:CO$_2$ + TMA (\textbf{c}, mean $0.44$, $P = 0.001$), compared with using the first-passage composition ($0.51, 0.58, 0.47$), the corresponding OSU culture ($0.53, 0.58, 0.58$), and the 2.5th--97.5th percentile band of 1,000 shuffled Seed-108 models (medians $0.57, 0.66, 0.61$).
-\textbf{d}, Null distribution across the 1,000 shuffled Seed-108 models on the $\log_{10}(x + 0.01)$ parity scale across all three media and passages 2 to 6 ($n = 1{,}110$; Fig.~3a): NICHE $r = 0.76$ ($P < 0.001$; $0/1{,}000$ shuffled models reach NICHE, median $0.54$, max $0.68$) versus first passage ($0.67$) and OSU culture ($0.52$).
-\textbf{e}, Predicted against measured enrichment ratio between TMA and methanol from $P_1$ to $P_6$ with a 1\% soft threshold ($\epsilon = 0.01$, 58 detected organisms): NICHE $r = 0.47$ ($\rho = 0.47$) versus OSU $r = 0.40$; \textit{Methanomicrobium} is marked in orange.
-\textbf{f}, Distribution across the 1,000 shuffled Seed-108 models for both the $P_6/P_1$ enrichment contrast (median $r = 0.28$; NICHE $r = 0.47$, $P = 0.16$) and the $P_6$-only contrast $\log_{10}(\mathrm{TMA}_{P_6} + 0.01) - \log_{10}(\mathrm{MeOH}_{P_6} + 0.01)$ removing the shared $P_1$ denominator (shuffled median $r = -0.16$; NICHE $r = +0.12$, $P = 0.03$).}
+\caption{\textbf{Cross-host prediction accuracy, relative-abundance parity, and TMA--methanol enrichment contrast (BRRS 5~psi [$34.5\,\text{kPa}$], 20-seed ensemble mean).}
+\textbf{a--c}, Bray--Curtis dissimilarity between NICHE 20-seed ensemble predictions (9-trajectory leave-one-(host, pressure)-out protocol) and measurements by passage ($P_2\text{--}P_6$) for H$_2$:CO$_2$ (\textbf{a}, mean $0.28$, $P = 0.003$), H$_2$:CO$_2$ + methanol (\textbf{b}, mean $0.39$, $P = 0.003$), and H$_2$:CO$_2$ + TMA (\textbf{c}, mean $0.43$, $P = 0.003$), compared with using the first-passage composition ($0.51, 0.58, 0.47$), the corresponding OSU culture ($0.53, 0.58, 0.58$), and the 2.5th--97.5th percentile band of 300 shuffled 20-seed ensembles (medians $0.55, 0.62, 0.57$).
+\textbf{d}, Null distribution across the 300 shuffled 20-seed ensembles on the $\log_{10}(x + 0.01)$ parity scale across all three media and passages 2 to 6 ($n = 1{,}110$; Fig.~3a): NICHE $r = 0.79$ ($P = 0.003$; $0/300$ shuffled ensembles reach NICHE, median $0.58$, max $0.68$) versus first passage ($0.67$) and OSU culture ($0.52$).
+\textbf{e}, Predicted against measured enrichment ratio between TMA and methanol from $P_1$ to $P_6$ with a 1\% soft threshold ($\epsilon = 0.01$, 58 detected organisms): NICHE $r = 0.70$ ($\rho = 0.49$) versus OSU $r = 0.40$; \textit{Methanomicrobium} is marked in orange.
+\textbf{f}, Distribution across the 300 shuffled 20-seed ensembles for both the $P_6/P_1$ enrichment contrast (median $r = 0.29$; NICHE $r = 0.70$, $P = 0.003$, $0/300$ exceeded) and the $P_6$-only contrast $\log_{10}(\mathrm{TMA}_{P_6} + 0.01) - \log_{10}(\mathrm{MeOH}_{P_6} + 0.01)$ removing the shared $P_1$ denominator (shuffled median $r = -0.12$; NICHE $r = +0.38$, $P = 0.003$, $0/300$ exceeded).}
 \label{sfig:rumen_validation}
 \end{figure}
 
 \begin{figure}[h!]
 \centering
 \includegraphics[width=\textwidth]{figures/supp_rumen_competitors.pdf}
-\caption{\textbf{Host-background titration and methanol-preferring subgroup robustness (best validation-KL seed).}
-\textbf{a}, \textit{Methanomicrobium} at the sixth passage in OSU $+\text{MeOH}$ ($P_1 = 44.7\%$) and OSU $+\text{TMA}$ ($P_1 = 0.8\%$) under seed $108$ as the non-\textit{Methanomicrobium} community is continuously replaced from 0\% native OSU background to 100\% Cow BRRS first-passage background: methanol suppression drops sharply from $44.9\%$ to $35.6\%$ at 10\% BRRS fraction and $17.6\%$ at 100\%, whereas TMA rises from $5.4\%$ to $9.7\%$.
-\textbf{b}, Measured and NICHE group shares ($P_1 \to P_6$) of the 4 non-\textit{Methanomicrobium} taxa preferring methanol over trimethylamine ($\Delta g_{\mathrm{MeOH}} > \Delta g_{\mathrm{TMA}}$; Supplementary Table~3) across BRRS $+\text{MeOH}$ ($34.0\% \to 46.1\%$ predicted vs.\ $21.5\%$ measured), BRRS $+\text{TMA}$ ($44.4\% \to 4.5\%$ vs.\ $21.1\%$), and OSU $+\text{MeOH}$ ($0.04\% \to 4.6\%$ vs.\ $3.9\%$).
-\textbf{c}, \textit{Methanomicrobium} at the sixth passage in OSU $+\text{MeOH}$ after introducing 300 random 4-species sets drawn from organisms present in BRRS $+\text{MeOH}$ at $P_1$ scaled to the same 34.0\% total share (median $36.2\%$), compared with the unperturbed OSU baseline ($44.9\%$), introducing the 4 methanol-preferring taxa ($18.5\%$; \textit{Pyramidobacter} alone at $33.5\%$ gives $18.9\%$, the 3 archaea at $0.5\%$ give $38.8\%$, and at $34.0\%$ give $9.8\%$), introducing the remaining 69 BRRS taxa ($26.1\%$), and replacing the full BRRS background ($17.6\%$).}
+\caption{\textbf{Host-background titration and methanol-preferring subgroup robustness (20-seed ensemble mean).}
+\textbf{a}, \textit{Methanomicrobium} at the sixth passage in OSU $+\text{MeOH}$ ($P_1 = 44.7\%$) and OSU $+\text{TMA}$ ($P_1 = 0.8\%$) as the non-\textit{Methanomicrobium} community is continuously replaced from 0\% native OSU background to 100\% Cow BRRS first-passage background: methanol abundance drops monotonically from $45.5\%$ to $19.4\%$, while TMA rises monotonically from $4.8\%$ to $11.3\%$.
+\textbf{b}, Measured and NICHE group shares ($P_1 \to P_6$) of the 11 non-\textit{Methanomicrobium} taxa preferring methanol over trimethylamine ($\langle\Delta g_{\mathrm{MeOH}}\rangle > \langle\Delta g_{\mathrm{TMA}}\rangle$; Supplementary Table~3) across BRRS $+\text{MeOH}$ ($2.2\% \to 37.3\%$ predicted vs.\ $55.6\%$ measured), BRRS $+\text{TMA}$ ($20.9\% \to 11.1\%$ vs.\ $0.8\%$), and OSU $+\text{MeOH}$ ($0.4\% \to 17.9\%$ vs.\ $9.1\%$).
+\textbf{c}, \textit{Methanomicrobium} at the sixth passage in OSU $+\text{MeOH}$ after introducing 300 random 11-species sets drawn from the 42 non-\textit{Methanomicrobium} organisms present in BRRS $+\text{MeOH}$ at $P_1$ scaled to the same 2.2\% total share (median $40.7\%$, IQR $38.6\%\text{--}44.7\%$), compared with the unperturbed OSU baseline ($45.5\%$), introducing the 11 methanol-preferring taxa ($20.3\%$; $0/300$ random sets reach this level, $P = 0.003$), introducing the remaining 62 BRRS taxa ($41.0\%$), and replacing the full BRRS background ($19.4\%$).}
 \label{sfig:rumen_competitors}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\textwidth]{figures/supp_rumen_si_3regimes.pdf}
+\caption{\textbf{Cross-regime leave-one-(host, pressure)-out validation across the three remaining rumen regimes.}
+Using the identical 9-trajectory training protocol, hyperparameters, and 20-seed ensemble mean as Fig.~3 (no test-set updates or seed selection), NICHE was evaluated zero-shot across BRRS $30\,\text{psi}$ (\textbf{a}, $S = 74$: mean BC $0.388$ vs.\ first-passage $0.554$ vs.\ shuffled median $0.591$, $P = 0.003$; $14/15$ passage--medium wins), OSU $5\,\text{psi}$ (\textbf{b}, $S = 76$: mean BC $0.415$ vs.\ $0.478$ vs.\ $0.572$, $P = 0.003$; $13/15$ wins), and OSU $30\,\text{psi}$ (\textbf{c}, $S = 76$: mean BC $0.422$ vs.\ $0.446$ vs.\ $0.563$, $P = 0.007$; $10/15$ wins). Shaded bands show 2.5th--97.5th percentiles of 300 shuffled 20-seed ensembles per regime. Across the 45 SI passage--medium comparisons versus first-passage persistence, NICHE achieved lower dissimilarity in $37/45$ cases (mean BC $0.408$ vs.\ $0.493$; one-sided paired Wilcoxon $P = 3.6 \times 10^{-4}$, exact binomial sign $P = 7.7 \times 10^{-6}$); pooling both OSU pressures gave $23/30$ wins ($P = 0.038$, sign $P = 0.0026$); and pooling all four regimes including BRRS $5\,\text{psi}$ ($14/15$) gave $51/60$ wins (mean BC $0.397$ vs.\ $0.500$; Wilcoxon $P = 5.5 \times 10^{-6}$, sign $P = 1.5 \times 10^{-8}$). At the independent trajectory level (avoiding passage-level serial correlation), NICHE beat first-passage persistence on $10/12$ trajectories overall (Wilcoxon $P = 0.0081$, exact sign $P = 0.019$; BRRS $6/6$, OSU $4/6$, SI $7/9$ [$W = 0.037$]).}
+\label{sfig:rumen_si_3regimes}
 \end{figure}
 \FloatBarrier
 
 % =============================================================================================
 \section*{Initialization robustness across 20 random seeds}
 
-Across all three datasets, predictive accuracy and qualitative biological conclusions are reproducible across all 20 random initializations (42, 101\text{--}119), confirming that the selected representative seeds do not reflect brittle local minima:
+Across all three datasets, main-text and SI predictions report the uniform 20-seed ensemble mean (seeds 42, 101\text{--}119; no seed selection). Individual initializations remain tightly consistent:
 
 \begin{itemize}
-\item \textbf{Combinatorial gut communities (Venturelli et al., $K=8$):} Out-of-sample inoculated $\text{OD}_{600}$ Pearson correlation across the 73 withheld consortia is tightly clustered ($r = 0.8394 \pm 0.0028$, mean $\pm$ s.d.; median $0.8395$, full range $0.8323\text{--}0.8449$; seed 116 $= 0.8392$).
-\item \textbf{Carrier metacommunities (Jin et al., $K=4$):} Zero-shot Plain Agar relative-abundance accuracy shows similarly narrow initialization variance in both habitats (free-living $r = 0.8860 \pm 0.0038$, range $0.8740\text{--}0.8898$, mean Bray--Curtis $0.2301 \pm 0.0041$; carrier-attached $r = 0.8629 \pm 0.0091$, range $0.8303\text{--}0.8770$, mean Bray--Curtis $0.2584 \pm 0.0052$; seed 105 $= 0.887 / 0.859$, Bray--Curtis $0.229 / 0.258$).
-\item \textbf{Rumen cross-host transfer (Plata et al., $K=3$):} Across all 20 Cow OSU initializations evaluated zero-shot on Cow BRRS $5\,\text{psi}$, Bray--Curtis dissimilarities remain consistent (basal $\mathrm{H_2:CO_2}$ $0.3286 \pm 0.0272$, $+\text{MeOH}$ $0.5748 \pm 0.1052$, $+\text{TMA}$ $0.4605 \pm 0.0546$; pooled linear $r = 0.5741 \pm 0.0840$; $\log_{10}(x+0.01)$ $r = 0.7401 \pm 0.0279$), and $17/20$ seeds reproduce the \textit{Methanomicrobium} cross-host reversal ($\mathrm{TMA} > \mathrm{MeOH}$ at $P_6$), including all $9/9$ seeds with the lowest held-out $30\,\text{psi}$ validation KL ($\le 0.8641$). The three non-reversing seeds (115, 105, and 111) sit among the poorer $30\,\text{psi}$ validation fits ($0.8653, 0.8654$, and $1.0564$ nats vs.\ $0.8121$ in seed 108), showing that validation KL filters out suboptimal local minima. Moreover, despite rotational non-identifiability in latent resource space, all four methanol-preferring competitors identified in seed 108 (\textit{Pyramidobacter} sp.\ C12-8 and the three methylotrophic/methanogenic archaea; Supplementary Table~3) appear as methanol-preferring ($\Delta g_{\mathrm{MeOH}} > \Delta g_{\mathrm{TMA}}$) in $16/17$ reversing seeds; seed 108 isolates precisely these four consensus competitors without additional noisy taxa.
+\item \textbf{Combinatorial gut communities (Venturelli et al., $K=8$):} Out-of-sample inoculated $\text{OD}_{600}$ Pearson correlation across the 73 withheld consortia is tightly clustered across individual seeds ($r = 0.8388 \pm 0.0025$, mean $\pm$ s.d.; median $0.8384$, full range $0.8350\text{--}0.8434$; 20-seed ensemble mean $r = 0.8416$, $\rho = 0.8223$).
+\item \textbf{Carrier metacommunities (Jin et al., $K=4$):} Zero-shot Plain Agar relative-abundance accuracy shows narrow initialization variance in both habitats (free-living $r = 0.8767 \pm 0.0038$, range $0.8655\text{--}0.8819$, mean Bray--Curtis $0.2407 \pm 0.0044$; carrier-attached $r = 0.8558 \pm 0.0094$, range $0.8412\text{--}0.8737$, mean Bray--Curtis $0.2636 \pm 0.0059$; habitat-averaged 20-seed range $0.244\text{--}0.258$; ensemble mean $r = 0.8784 / 0.8570$, Bray--Curtis $0.2382 / 0.2620$, habitat-averaged $0.2501$).
+\item \textbf{Rumen cross-host transfer (this study, $K=3$):} Across all 20 initializations on the BRRS $5\,\text{psi}$ test split (training KL $0.4448\text{--}0.4878$ nats; $0/20$ gauge-collapsed seeds), Bray--Curtis dissimilarities remain consistent (basal $\mathrm{H_2:CO_2}$ $0.3056 \pm 0.0347$, $+\text{MeOH}$ $0.4196 \pm 0.0630$, $+\text{TMA}$ $0.4524 \pm 0.0427$; pooled linear $r = 0.6833 \pm 0.0648$; $\log_{10}(x+0.01)$ $r = 0.7722 \pm 0.0159$; ensemble mean BC $= 0.3644$, $r_{\mathrm{lin}} = 0.7431$, $r_{\mathrm{log}} = 0.7900$), and $19/20$ individual seeds reproduce the \textit{Methanomicrobium} cross-host reversal ($\mathrm{TMA} > \mathrm{MeOH}$ at $P_6$; median gap $+15.1$ pp, IQR $[+3.4, +27.4]$ pp; only seed $112$ does not).
 \end{itemize}
 
 % =============================================================================================
@@ -93,23 +105,23 @@ Across all three datasets, predictive accuracy and qualitative biological conclu
 
 \begin{table}[h!]
 \centering
-\caption{\textbf{NICHE compared with generalized Lotka--Volterra and a recurrent neural network.} Comparison on the 73 withheld combinatorial gut communities (Venturelli et al.; $t \in [12, 60]$\,h) between the selected $K=8$ NICHE model (seed $116$, minimum open-loop training GKL), a regularized 156-parameter generalized Lotka--Volterra (gLV) ODE ($12 \times 12$ interaction matrix plus 12 growth rates, $\lambda_A = 10^{-4}$ by 5-fold CV, seed $106$) fit under the identical Euler integration and 24-hour $1:20$ transfer protocol, and the published autoregressive LSTM (\texttt{nn.LSTMCell(12, 2048)}, Baranwal et al.\ 2022) trained on the identical 102-community split.}
+\caption{\textbf{NICHE compared with generalized Lotka--Volterra and a recurrent neural network.} Comparison on the 73 withheld combinatorial gut communities (Venturelli et al.; $t \in [12, 60]$\,h) between the $K=8$ NICHE 20-seed ensemble mean with intrinsic mortality (no seed selection), a regularized 156-parameter generalized Lotka--Volterra (gLV) ODE ($\lambda_A = 10^{-4}$ by 5-fold CV, seed $106$), and the published autoregressive LSTM (\texttt{nn.LSTMCell(12, 2048)}, Baranwal et al.\ 2022) trained on the identical 102-community split.}
 \label{stab:rnn}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c c c@{}}
 \toprule
-\textbf{Metric (73 withheld, $12\text{--}60$\,h)} & \textbf{NICHE (seed 116)} & \textbf{gLV (seed 106)} & \textbf{LSTM (2022)} \\
+\textbf{Metric (73 withheld, $12\text{--}60$\,h)} & \textbf{NICHE (20-seed ens.)} & \textbf{gLV (seed 106)} & \textbf{LSTM (2022)} \\
 \midrule
-Trainable Parameters & 181 & \textbf{156} & 16,916,492 \\
-$\text{OD}_{600}$ Pearson $r$ (Inoculated taxa, $N = 1,225$) & \textbf{0.8392} & 0.7559 & 0.7829 \\
-$\text{OD}_{600}$ Global $R^2$ (All 12 taxa) & \textbf{0.8080} & 0.6435 & 0.7031 \\
-$\text{OD}_{600}$ Error (MSE / MAE) & \textbf{0.0032} / \textbf{0.0208} & 0.0060 / 0.0272 & 0.0050 / 0.0322 \\
-Relative Abundance Pearson $r$ / $R^2$ (Inoculated taxa, $N = 1,225$) & \textbf{0.8329} / \textbf{0.6921} & 0.8162 / 0.6522 & 0.7300 / 0.4628 \\
-Simplex Kullback--Leibler Divergence (nats) & \textbf{0.1551} & 0.1803 & 0.6143 \\
-Per-Community Trajectory Pearson $r$ (Mean / Median) & \textbf{0.8617} / \textbf{0.9161} & 0.8115 / 0.8559 & 0.7631 / 0.8769 \\
-Complexity Invariance ($r$ vs.\ Initial Shannon $H$) & $r = -0.0247\ (p = 0.836)$ & $r = +0.1174\ (p = 0.322)$ & $r = +0.3850\ (p = 7.70 \times 10^{-4})$ \\
-Compositional Generalization ($r$ vs.\ Mean BC) & $r = +0.0451\ (p = 0.705)$ & $r = -0.1517\ (p = 0.200)$ & $r = -0.4716\ (p = 2.54 \times 10^{-5})$ \\
+Trainable Parameters (per model) & 193 & \textbf{156} & 16,916,492 \\
+$\text{OD}_{600}$ Pearson $r$ (Inoculated taxa, $N = 1,225$) & \textbf{0.8416} & 0.7559 & 0.7829 \\
+$\text{OD}_{600}$ Global $R^2$ (All 12 taxa) & \textbf{0.8106} & 0.6435 & 0.7031 \\
+$\text{OD}_{600}$ Error (MSE / MAE) & \textbf{0.0032} / \textbf{0.0204} & 0.0060 / 0.0272 & 0.0050 / 0.0322 \\
+Relative Abundance Pearson $r$ / $R^2$ (Inoculated taxa, $N = 1,225$) & \textbf{0.8489} / \textbf{0.7203} & 0.8162 / 0.6522 & 0.7300 / 0.4628 \\
+Simplex Kullback--Leibler Divergence (nats) & \textbf{0.1423} & 0.1803 & 0.6143 \\
+Per-Community Trajectory Pearson $r$ (Mean / Median) & \textbf{0.8689} / \textbf{0.9004} & 0.8115 / 0.8559 & 0.7631 / 0.8769 \\
+Complexity Invariance ($r$ vs.\ Initial Shannon $H$) & $r = -0.0364\ (p = 0.760)$ & $r = +0.1174\ (p = 0.322)$ & $r = +0.3850\ (p = 7.70 \times 10^{-4})$ \\
+Compositional Generalization ($r$ vs.\ Mean BC) & $r = +0.0180\ (p = 0.880)$ & $r = -0.1517\ (p = 0.200)$ & $r = -0.4716\ (p = 2.54 \times 10^{-5})$ \\
 Uninoculated Leakage ($t_0 = 0$; Pct.\ $>10^{-3}$ / Max OD) & \textbf{0.0\%} / \textbf{0.0000} & \textbf{0.0\%} / \textbf{0.0000} & 59.3\% / 0.2401 \\
 \bottomrule
 \end{tabularx}
@@ -117,47 +129,54 @@ Uninoculated Leakage ($t_0 = 0$; Pct.\ $>10^{-3}$ / Max OD) & \textbf{0.0\%} / \
 
 \begin{table}[h!]
 \centering
-\caption{\textbf{Hyperparameters and model-selection protocols across datasets.} All models integrate with fixed Euler step $\Delta t = 0.01$, linearly anneal teacher forcing $\beta_{\mathrm{tf}}: 1 \to 0$ over the first 75\% of epochs, retain open-loop ($\beta_{\mathrm{tf}} = 0$) training checkpoints, and select the best single seed across 20 initializations ($42, 101\text{--}119$) using the non-test selection objective.}
+\caption{\textbf{Hyperparameters and model-selection protocols across datasets.} All models include intrinsic mortality ($-m_i N_i$), integrate with fixed Euler step $\Delta t = 0.01$, linearly anneal teacher forcing $\beta_{\mathrm{tf}}: 1 \to 0$ over the first 75\% of epochs, retain open-loop ($\beta_{\mathrm{tf}} = 0$) training checkpoints, and average predictions uniformly across all 20 initializations ($42, 101\text{--}119$; no seed selection).}
 \label{stab:hyper}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Setting} & \textbf{Combinatorial gut (Venturelli)} & \textbf{Carrier cultures (Pollard / Jin)} & \textbf{Rumen enrichments (Plata)} \\
+\textbf{Setting} & \textbf{Combinatorial gut (Venturelli)} & \textbf{Carrier cultures (Pollard / Jin)} & \textbf{Rumen enrichments (this study)} \\
 \midrule
-Species $S$ / Latent resources $K$ & $12$ / $8$ & $50$ / $4$ & $74$ / $3$ \\
-Trainable parameters (off-diag.) & $181$ ($173$) & $376$ ($372$) & $331$ ($328$) \\
-Cross-feeding cap $c_w$ & $0.80$ & $0.85$ & $0.80$ \\
+Species $S$ / Latent resources $K$ & $12$ / $8$ & $50$ / $4$ & $74$ (BRRS test) / $76$ (OSU test); $K=3$ \\
+Trainable parameters (off-diag.) & $193$ ($185$) & $426$ ($422$) & $405$ ($402$) for $S=74$ \\
+Cross-feeding cap $c_w$ & $0.80$ & $0.90$ & $0.80$ \\
 Dilution factor $D$ & $20$ (per 24\,h) & $15{,}000$ (liquid), $5$ (carrier) & $11$ (tube), $26$ (harvest) \\
 Optimizer / learning rate & Adam / $0.020$ & Adam / $0.015$ & Adam / $0.020$ \\
-$\lambda_\alpha$ (on $\sum_i \alpha_i^2$) & $0.0$ & $2\times 10^{-5}$ & $0.05$ \\
+$\lambda_\alpha$ / $\lambda_m$ / $\lambda_\theta$ & $0.001$ / $0.010$ / $0.0$ & $2\times 10^{-5}$ / $0.0$ / $0.0$ & $0.05$ / $0.010$ / $0.002$ \\
 Initial scaling ($c_{\mathrm{init}}, b_{0,\mathrm{init}}$) & $7.39$ ($\log c = 2$), --- (known $\text{OD}_{600}$) & $1.0$, $2.0$ & $10.0$, $1.5$ \\
 Integration step $\Delta t$ & $0.01$ & $0.01$ & $0.01$ \\
 Epochs / teacher-forcing anneal & $600$ / first 75\% & $350$ / first 75\% & $350$ / first 75\% \\
 Loss objective & GKL ($\epsilon = 10^{-6}$) & Simplex KL & Simplex KL ($\epsilon = 10^{-6}$) \\
-Validation protocol & 5-fold CV (112 cfgs) on 102 train & LOOCV (21 cfgs, $R_1\text{--}R_3$) & Held-out BRRS 30\,psi (20 seeds/cfg) \\
-Selected model (20 seeds) & Seed 116 (min open-loop GKL) & Seed 105 (min open-loop KL) & Seed 108 (min held-out 30\,psi KL) \\
+Validation protocol & 5-fold CV (66 cfgs w/ mort.) on 102 train & LOOCV (90 cfgs w/ mort., $R_1\text{--}R_3$) & Leave-one-(host, pressure)-out (9 train / 3 test) \\
+Evaluation aggregation & 20-seed ensemble mean & 20-seed ensemble mean & 20-seed ensemble mean \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{table}[h!]
 \centering
-\caption{\textbf{The 4 methanol-preferring taxa in seed 108.} Non-\textit{Methanomicrobium} organisms preferring methanol over trimethylamine ($\Delta g_{\mathrm{MeOH}} > \Delta g_{\mathrm{TMA}}$, versus \textit{Methanomicrobium} at $\Delta g_{\mathrm{MeOH}} = -1.02$ and $\Delta g_{\mathrm{TMA}} = +1.87$) under the selected validation-KL seed ($\mathbf{\Theta}_i \cdot (\mathbf{R}_0^s - \mathbf{R}_0^{\mathrm{base}})$), sorted by $\Delta g_{\mathrm{MeOH}}$. Shares (\%) are shown at $P_1$ and $P_6$ (measured / NICHE) in the BRRS and OSU 5~psi cultures. BRRS-abundant \textit{Pyramidobacter} sp.\ C12-8 ($33.5\%$ at $P_1$) together with three methylotrophic and methanogenic archaea account for $34.0\%$ of BRRS $+\text{MeOH}$ at $P_1$ (versus $0.04\%$ in OSU) and reach $21.5\%$ measured ($46.1\%$ NICHE) by $P_6$; note that in BRRS $+\text{MeOH}$, \textit{Pyramidobacter} declined to $3.24\%$ while the three methylotrophic archaea expanded from $0.50\%$ to $18.30\%$ by $P_6$, whereas NICHE trained on low-\textit{Pyramidobacter} OSU ($0.00\%$ at $P_1$) projected \textit{Pyramidobacter} persistence ($43.36\%$).}
+\caption{\textbf{The 11 methanol-preferring taxa in the 20-seed ensemble.} All non-\textit{Methanomicrobium} organisms with basis-invariant ensemble mean $\langle\Delta g_{\mathrm{MeOH}}\rangle > \langle\Delta g_{\mathrm{TMA}}\rangle$ (versus \textit{Methanomicrobium} at $\langle\Delta g_{\mathrm{MeOH}}\rangle = -0.35$, $\langle\Delta g_{\mathrm{TMA}}\rangle = +1.68$), sorted by preference gap $\langle\Delta g_{\mathrm{MeOH}} - \Delta g_{\mathrm{TMA}}\rangle$. Shares (\%) are shown at $P_1$ and $P_6$ (measured / NICHE ensemble) in the BRRS and OSU 5~psi cultures.}
 \label{stab:competitors}
 \scriptsize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X cc ccc ccc@{}}
 \toprule
 & & & \multicolumn{3}{c}{\textbf{BRRS MeOH / TMA ($P_1 \to P_6$)}} & \multicolumn{3}{c}{\textbf{OSU MeOH ($P_1 \to P_6$)}} \\
 \cmidrule(lr){4-6}\cmidrule(lr){7-9}
-\textbf{Taxon} & $\Delta g_{\mathrm{MeOH}}$ & $\Delta g_{\mathrm{TMA}}$ & \textbf{$P_1$} & \textbf{Meas.} & \textbf{NICHE} & \textbf{$P_1$} & \textbf{Meas.} & \textbf{NICHE} \\
+\textbf{Taxon} & $\langle\Delta g_{\mathrm{M}}\rangle$ & $\langle\Delta g_{\mathrm{T}}\rangle$ & \textbf{$P_1$} & \textbf{Meas.} & \textbf{NICHE} & \textbf{$P_1$} & \textbf{Meas.} & \textbf{NICHE} \\
 \midrule
-Uncult.\ Methanomassiliicoccaceae & $+0.92$ & $+0.47$ & $0.24/0.48$ & $5.00/0.04$ & $1.91/0.23$ & $0.00$ & $0.74$ & $1.69$ \\
-Methanogen ISO4-G1 & $+0.83$ & $+0.43$ & $0.00/0.56$ & $8.19/0.05$ & $0.21/0.24$ & $0.02$ & $1.22$ & $1.40$ \\
-\textit{Pyramidobacter} sp.\ C12-8 & $+0.81$ & $+0.38$ & $33.48/42.95$ & $3.24/21.00$ & $43.36/3.79$ & $0.00$ & $1.11$ & $0.53$ \\
-\textit{Cand.}\ Methanomethylophilaceae & $+0.71$ & $+0.48$ & $0.26/0.43$ & $5.11/0.04$ & $0.65/0.19$ & $0.02$ & $0.82$ & $0.97$ \\
+Uncult.\ Methanomassiliicoccaceae & $+0.80$ & $+0.07$ & $0.2/0.5$ & $5.0/0.0$ & $2.5/0.2$ & $0.0$ & $0.7$ & $0.9$ \\
+Methanogen ISO4-H5 & $+0.21$ & $-0.46$ & $0.0/2.4$ & $0.0/0.1$ & $0.2/0.4$ & $0.0$ & $0.0$ & $0.3$ \\
+\textit{Cand.}\ Methanomethylophilaceae & $+0.78$ & $+0.37$ & $0.3/0.4$ & $5.1/0.0$ & $2.2/0.3$ & $0.0$ & $0.8$ & $1.3$ \\
+\textit{Cand.}\ Methanomethylophilus sp. & $+0.16$ & $-0.18$ & $0.0/6.1$ & $0.8/0.1$ & $0.3/1.6$ & $0.0$ & $0.2$ & $0.5$ \\
+Thermoplasmata archaeon & $+1.09$ & $+0.78$ & $1.5/3.0$ & $33.5/0.3$ & $29.4/5.6$ & $0.1$ & $4.5$ & $11.7$ \\
+Methanogenic archaeon & $+0.13$ & $-0.09$ & $0.1/6.7$ & $1.3/0.1$ & $1.8/1.7$ & $0.0$ & $0.0$ & $0.4$ \\
+\textit{Methanobrevibacter} sp.\ UBA189 & $+0.27$ & $+0.06$ & $0.0/0.1$ & $0.0/0.0$ & $0.1/0.0$ & $0.0$ & $0.6$ & $0.2$ \\
+\textit{Methanobrevibacter olleyae} & $+0.27$ & $+0.11$ & $0.0/0.2$ & $0.0/0.0$ & $0.1/0.0$ & $0.0$ & $0.8$ & $0.2$ \\
+Methanomassiliicoccaceae archaeon & $+0.22$ & $+0.10$ & $0.1/1.0$ & $1.6/0.0$ & $0.3/0.3$ & $0.0$ & $0.3$ & $0.2$ \\
+Methanogen ISO4-G1 & $+0.86$ & $+0.76$ & $0.0/0.6$ & $8.2/0.1$ & $0.5/0.9$ & $0.0$ & $1.2$ & $1.6$ \\
+\textit{Streptococcus} sp.\ KCJ4932 & $+0.05$ & $+0.04$ & $0.0/0.0$ & $0.1/0.0$ & $0.1/0.0$ & $0.2$ & $0.1$ & $0.6$ \\
 \midrule
-\textbf{Total (4 taxa)} & --- & --- & $\mathbf{34.0/44.4}$ & $\mathbf{21.5/21.1}$ & $\mathbf{46.1/4.5}$ & $\mathbf{0.04}$ & $\mathbf{3.9}$ & $\mathbf{4.6}$ \\
+\textbf{Total (all 11 taxa)} & --- & --- & $\mathbf{2.2/20.9}$ & $\mathbf{55.6/0.8}$ & $\mathbf{37.3/11.1}$ & $\mathbf{0.4}$ & $\mathbf{9.1}$ & $\mathbf{17.9}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}

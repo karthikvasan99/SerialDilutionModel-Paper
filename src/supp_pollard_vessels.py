@@ -3,7 +3,7 @@
  a  Bray-Curtis dissimilarity across passages 1-6 separately for free-living and carrier-attached habitats
     in each biological replicate vessel (R1, R2, R3).
  b  Vessel-to-vessel reproducibility of the measured mucin contrast (pairwise among R1, R2, R3), setting the experimental ceiling.
- c  Predicted vs measured mucin contrast showing the ~twofold amplitude underestimate (SD_pred / SD_meas = 0.48 free-living, 0.49 attached).
+ c  Predicted vs measured mucin contrast showing the ~1.5-fold amplitude underestimate (SD_pred / SD_meas = 0.655 free-living, 0.648 attached).
 """
 import os
 import sys
@@ -30,11 +30,10 @@ def main():
     mc = f(d['mucin_c_tensor']); ms = f(d['mucin_s_tensor'])
     pc_m = f(d['plain_c_tensor']); ps_m = f(d['plain_s_tensor'])
 
-    bs = ck['best_seed']
-    pc_p = ck['seed_plain_c'][bs].numpy().astype(float)
-    ps_p = ck['seed_plain_s'][bs].numpy().astype(float)
-    mc_p = ck['seed_mucin_c'][bs].numpy().astype(float)
-    ms_p = ck['seed_mucin_s'][bs].numpy().astype(float)
+    pc_p = ck['ensemble_plain_c'].numpy().astype(float)
+    ps_p = ck['ensemble_plain_s'].numpy().astype(float)
+    mc_p = ck['ensemble_mucin_c'].numpy().astype(float)
+    ms_p = ck['ensemble_mucin_s'].numpy().astype(float)
 
     dis = lambda P, Q: 1.0 - np.minimum(P, Q).sum(-1)  # (3, 6)
     bc_f = dis(ps_p, ps_m)

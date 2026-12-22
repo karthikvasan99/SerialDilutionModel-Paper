@@ -44,6 +44,7 @@ class OpheliaByproductODE(nn.Module):
         self.theta_raw = nn.Parameter(torch.randn(12, K) * 0.1 + 0.5)
         self.w_raw = nn.Parameter(torch.randn(K, K) * 0.1 - 2.0)
         self.alpha_raw = nn.Parameter(torch.randn(12) * 0.05 - 0.5)
+        self.m_raw = nn.Parameter(torch.randn(12) * 0.05 - 2.0)
         self.log_c = nn.Parameter(torch.tensor(2.0))
 
     def get_params(self):
@@ -59,10 +60,14 @@ class OpheliaByproductODE(nn.Module):
         W = W_sp * scale
         return Theta, W, alpha, R0, c
 
+    def get_mort(self):
+        return F.softplus(self.m_raw)
+
     def ode_deriv(self, t, S, Theta, W, alpha, c):
         N_t = torch.clamp(S[..., :self.N], min=0.0)
         R_t = torch.clamp(S[..., self.N:], min=0.0)
-        growth = torch.matmul(R_t, Theta.t())
+        mort = self.get_mort()
+        growth = torch.matmul(R_t, Theta.t()) - mort
         dN = N_t * growth - alpha * (N_t ** 2)
         flux = c * R_t * torch.matmul(N_t, Theta)
         byproduct = torch.matmul(flux, W)
@@ -73,10 +78,11 @@ class OpheliaByproductODE(nn.Module):
         N = N_start
         R = R_start
         Th_t = Theta.t()
+        mort = self.get_mort()
         for _ in range(n_steps):
             N = torch.clamp(N, min=0.0)
             R = torch.clamp(R, min=0.0)
-            dN = N * torch.matmul(R, Th_t) - alpha * (N * N)
+            dN = N * (torch.matmul(R, Th_t) - mort) - alpha * (N * N)
             flux = c * R * torch.matmul(N, Theta)
             dR = -flux + torch.matmul(flux, W)
             N = N + dt * dN
